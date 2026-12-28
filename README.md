@@ -1,24 +1,24 @@
-# Pokémon GO Outfit Matcher (static prototype)
+# Pokémon GO Outfit Matcher
 
-A free, no-API-key GitHub Pages prototype using the wardrobe screenshots extracted from the user's Universal Wardrobe Reference v7. No Pokémon image is uploaded to a server; all sampling happens in the browser. Saved outfits are stored in browser localStorage; export JSON to back them up.
+[Open the automatic matcher](https://thegurush.github.io/pokemon-go-outfit-matcher/automatic.html) · [Browse the wardrobe index](https://thegurush.github.io/pokemon-go-outfit-matcher/wardrobe-index.html) · [Use the original manual tool](https://thegurush.github.io/pokemon-go-outfit-matcher/)
 
-## Deploy
+## Automatic matcher · Early access
 
-1. Create a new GitHub repository (e.g. `pokemon-go-outfit-matcher`).
-2. Upload **all** files in this folder, preserving the `assets/` folder and `pages.json`.
-3. Go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch **main**, folder **/(root)**, and Save.
-4. Open the GitHub Pages URL after deployment finishes.
+Choose an image of a Pokémon on a plain or transparent background. Tap the uploaded thumbnail to inspect the detected foreground. The matcher uses the sampled colors to propose up to three outfits. Swap changes one garment at a time. Save stores the outfit in the current browser. Export JSON makes a backup.
 
-## What works
-- Pokémon photo upload and click-to-sample color palette, with editable roles.
-- Browse all wardrobe screenshot pages 2–34, with category and page navigation.
-- Tap wardrobe screenshots to add candidates, confirm row and column, and add notes.
-- Build an outfit shortlist, save locally, load/delete saved outfits, export JSON.
-- Universal color-matching rules are displayed on-page.
+- Free includes past free rewards. Turn on Obtainable too for currently documented free routes.
+- Obtainable requires a documented way for an eligible player to obtain the item. Some routes require a purchase, research, rank or location. Unknown availability stays out of this view. The app checks time-limited offers against the device clock.
+- Neither filter changes color scores. Ownership is never assumed.
+- Uploaded images stay on your device. The app reads the existing wardrobe pages under `assets/` to display selected garment previews. It checks the expected file before isolating the garment. Open image and Source page visit the original external resources only when selected. An external site may limit access.
 
-## Limitations / next phase
-- This is a **manual visual matching tool**, not an AI-powered outfit recommender. It does not automatically detect individual garments, score their visible colors, or generate a complete recommended outfit. Implementing trustworthy automatic ranking requires individually segmented item images and a structured inventory; screenshot backgrounds and swatch variations make naive pixel matching misleading.
-- Item crop previews use an approximate image focus, not accurate segmentation. The full screenshot is the authoritative reference.
-- User-selected row is confirmed manually; screenshot row spacing varies.
-- A new phone/browser will not automatically share saved outfits; use exported JSON as backup (import is not yet implemented).
-- The app has no affiliation with Niantic or The Pokémon Company. All wardrobe images are user-provided reference screenshots.
+## Catalog snapshot · December 28, 2026
+
+The wardrobe index has 1,819 records and 1,628 matching choices. Related presentations can share one choice. A total of 277 wardrobe images represent 282 choices, including five pairs with identical icons. Select **With previews** in the index to browse them. The remaining matching choices have external image links. Incomplete entries remain in the index.
+
+At review, 53 matching choices had unconfirmed availability. The 55 historical identity checks and two missing independent garment images are separate from this number. Some equipment combinations use conservative restrictions. Prices and eligibility can change. Complex image backgrounds and color rankings may still need improvement.
+
+## Site files
+
+GitHub Pages serves the root of the main branch. Keep the two generated HTML files, `index.html`, `pages.json` and the existing `assets/` folder together. Changing a wardrobe screenshot requires rechecking its crop positions and file digest. The original manual tool remains available for browsing screenshots, sampling colors and saving manual selections. Manual and automatic outfit saves are separate.
+
+Adapted catalog text from [Bulbapedia contributors](https://bulbapedia.bulbagarden.net/wiki/Style_(GO)) is shared under [CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/). The index standardizes variant names, categories and prices and adds color measurements and acquisition checks. See each entry for supporting references. Artwork retains its respective rights. Independent fan project.
