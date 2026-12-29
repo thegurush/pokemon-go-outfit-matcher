@@ -73,7 +73,7 @@ select{padding:.7em .3em}.strip{height:21px}summary .sub{font-size:.84rem}header
 .site-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:14px 0 0}
 .site-links a{font-size:.92rem;font-weight:660;min-height:42px;display:inline-flex;align-items:center;text-underline-offset:4px}
 .site-links a:focus-visible{outline:2px solid currentColor}header .site-links a{color:#bcf5dd}main .site-links a{color:#96f5d8}
-</style></head>
+.modern-comparison{min-width:0}.modern-comparison .strip{display:flex;width:100%;max-width:19rem;min-height:14px;margin:3px 0 9px}.modern-comparison p{margin:5px 0 0;font-size:.9rem}.modern-comparison strong{display:block}</style></head>
 <body>
 <header><div>
 <div class="kicker">POKÉMON GO &nbsp; / &nbsp; OUTFIT MATCHER</div>
@@ -84,7 +84,7 @@ select{padding:.7em .3em}.strip{height:21px}summary .sub{font-size:.84rem}header
 <form id="filters">
 <label>Search the wardrobe<input id="q" type="search" placeholder="Name, color label, reward or ID" autocomplete="off"></label>
 <label>Category<select id="cat"><option value="">All categories</option></select></label>
-<label>Review status<select id="state"><option value="">All records</option><option value="usable">Matching choices</option><option value="changed">Updated this batch</option><option value="uncertain">Matching items with missing cost or access info</option><option value="prizes">Competition prizes</option><option value="hold">Needs review</option></select></label>
+<label>Review status<select id="state"><option value="">All records</option><option value="usable">Matching choices</option><option value="changed">Updated this batch</option><option value="uncertain">Matching items with missing cost or access info</option><option value="priceCheck">Unconfirmed PokéCoin price</option><option value="comparison">2016 with modern comparison</option><option value="prizes">Competition prizes</option><option value="hold">Needs review</option></select></label>
 <div class="opts">
 <label><input type="checkbox" id="free"> Free</label><label><input type="checkbox" id="obtain"> Obtainable</label>
 <button type="reset" id="reset">Reset</button>
@@ -611,6 +611,8 @@ function selectRows({q='',cat='',state='',free=false,obtain=false,hasPhoto=()=>f
       used.add(r.choice)
       return true
     }
+    if(state==='priceCheck')return !!r.choice&&r.cost==='coins'&&!r.price
+    if(state==='comparison')return r.status==='historical_identity'&&!!r.related
     if(state==='prizes')return r.cost==='prize'
     if(state==='uncertain')return !!r.choice&&(r.cost==='unknown'||accessAt(r,d)==='unknown')
     if(state==='changed')return !!r.changed
@@ -667,6 +669,7 @@ function show(r,d){
     if(r.preview)attachPreview(info,r.choice,r.name,r.preview)
     else if(r.choice)photos.attach(info,r.choice,[r.name,r.variant].filter(Boolean).join(' · '),'detail')
     else if(photos.has(r.id))photos.attach(info,r.id,r.name,'detail')
+    if(r.cost==='coins'&&!r.price)field('Price','PokéCoins required. Check the current price in Style.')
     field('Acquisition',r.acquisition||'Awaiting confirmation')
     if(r.timing)field('New access',r.status==='announced'?'Scheduled from '+r.start+' at 10 am through '+r.end+' at 8 pm local time.':windowNotice(r.timing))
     field('Review',[r.note,r.review,r.change].filter(Boolean).join(' · ')||'Profile checked for matching.')
@@ -681,7 +684,17 @@ function show(r,d){
     const dates=[r.release?'Listed release '+r.release:'',r.start?'Starts '+r.start:'',r.end?'Ends '+r.end:'',r.checked?'Last check '+r.checked:''].filter(Boolean)
     field('Dates',dates.join(' · '))
     field('Wardrobe ID',r.id)
-    if(r.related)field('Visual comparison only',r.related)
+    if(r.status==='historical_identity'&&r.related){
+      const modern=rows.find(x=>x.choice===r.related)
+      if(modern){
+        const compare=tag('div','','modern-comparison')
+        compare.append(tag('small','Modern comparison only'),tag('strong',r.relatedLabel||modern.name))
+        photos.attach(compare,r.related,'Modern comparison · '+(r.relatedLabel||modern.name),'detail')
+        compare.append(tag('small','2016 colors'),strip(r.palette),tag('small','Modern colors'),strip(modern.palette))
+        compare.append(tag('p','The picture shows the modern design. Its identity as the original 2016 item is unconfirmed.'))
+        info.append(compare)
+      }
+    }else if(r.related)field('Visual comparison only',r.related)
     field('Game identifiers',[r.game,r.modern].filter(Boolean).join(' · '))
     if(r.choice&&r.choice!==r.id)field('Matching choice',r.choice)
     const links=tag('div','','refs')

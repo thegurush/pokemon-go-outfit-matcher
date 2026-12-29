@@ -4,7 +4,7 @@
 
 ## Automatic matcher · Early access
 
-Choose an image of a Pokémon on a plain or transparent background. Tap the uploaded thumbnail to inspect the detected foreground. The matcher uses the sampled colors to propose up to three outfits. Swap changes one garment at a time. Save stores the outfit in the current browser. Export JSON makes a backup.
+Choose an image of a Pokémon on a plain or transparent background. Tap the uploaded thumbnail to inspect the detected foreground. The matcher uses the sampled colors to propose up to three outfits. Swap changes one garment at a time and refreshes the suggested hair and eye colors. Save stores the outfit in the current browser. Export JSON makes a backup.
 
 - Free includes past free rewards. Turn on Obtainable too for currently documented free routes.
 - Obtainable requires a documented way for an eligible player to obtain the item. Some routes require a purchase, research, rank or location. Unknown availability stays out of this view. The app checks time-limited offers against the device clock.
@@ -13,13 +13,15 @@ Choose an image of a Pokémon on a plain or transparent background. Tap the uplo
 
 ## Hair and eye colors
 
-Below the look buttons, each outfit shows a hair color and an eye color. Open **Show position** to see the highlighted dot in the two sections of each Appearance grid. Free and Obtainable apply to clothing only. Color availability is unverified. Saved outfits retain the suggested colors.
+Below the look buttons, each outfit shows a hair color and an eye color. Open **Show position** to see the highlighted dot in the two sections of each Appearance grid. Free and Obtainable apply to clothing only. Color availability is unverified. Saved outfits retain the suggested colors. The matcher compares all 640 hair and eye pairs against the current clothing. It estimates how much of each shade the clothing covers. A tiny matching logo contributes less than a full garment. Larger gaps favor hair, while small accents can guide the eyes. Swapping or restoring a garment refreshes this calculation for the current look.
 
 The matcher skips bags with full onesies and conservatively omits them from combined garments except the separate Crown Tundra pieces and the documented Clemont outfit. This is a styling rule, not a claim about every combination the game allows.
 
 ## Matching and filter checks
 
 The matcher considers all measured colors, including trim. It penalizes excess black relative to the sample and gives similar shades more latitude than unrelated hues. Repeated small saturated details may influence eye color, without changing clothing eligibility. Eye placement is not detected. A worn reference for the green-strap Egg Backpack informs its visible area and strap weighting. Other garments primarily use icon colors. Optional bags, hats and gloves can be omitted. Known wardrobe locations appear on clothing cards.
+
+The **2016 with modern comparison** view shows 35 historical records. Open one to compare its measured colors with a modern image and palette. These comparisons do not establish that a legacy item is the same as the modern garment. **Unconfirmed PokéCoin price** lists choices with a known currency and an uncertain amount.
 
 The wardrobe index offers **Competition prizes** and **Matching items with missing cost or access info** under Review status. Filter counts for matching choices deduplicate related cuts. Only matching choices enter outfits. The [New Year's announcement](https://www.pokemongo.com/en/news/new-years-2027) supplies the free shop window for two index-only items. The [Max Out announcement](https://pokemongo.com/news/go-battle-league-max-out) and [gloves catalog](https://bulbapedia.bulbagarden.net/wiki/Style_(GO)/Gloves) identify the past Expert reward. The [2026 Asia Championship Series](https://goasia-championship-2026.com/en/) identifies a route for the Regional Champ 2026 Tee.
 

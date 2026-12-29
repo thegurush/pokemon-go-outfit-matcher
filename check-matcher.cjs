@@ -88,4 +88,23 @@ assert.equal(accents.length,1)
 assert(accents.accents.length)
 assert.equal(selectRows({state:'prizes',free:true},new Date()).length,0)
 assert(selectRows({state:'prizes'},new Date()).length>0)
+// A missing main color belongs in hair when possible. A second, smaller
+// accent can then go in the eyes. A tiny logo does not fill a large gap.
+const blue=[42,114,188],red=[190,74,49],white=[254,254,252]
+const model=engine([],[{rgb:white,weight:.67},{rgb:blue,weight:.23},{rgb:red,weight:.10}])
+const top=colors=>prepare({category:'tops',colors},model.targets)
+const base=top(mono(white))
+model.options=[[base]]
+const picksFor=parts=>appearanceFor(model,0,db.appearance,parts).map(i=>i.colors[0].rgb)
+assert.deepEqual(picksFor([base]),[blue,red])
+assert.deepEqual(picksFor([top([{rgb:white,weight:.99},{rgb:blue,weight:.01}])]),[blue,red])
+assert.deepEqual(picksFor([base,prepare({category:'bottoms',colors:mono(blue)},model.targets)])[0],red)
+assert.deepEqual(picksFor([base]),[blue,red])
+assert(auto.includes('appearanceFor(model,look,db.appearance,selected())'))
+const at=new Date('2026-12-28T17:00')
+const historical=selectRows({state:'comparison'},at)
+assert(historical.length>0&&historical.every(r=>!r.choice&&byID.has(r.related)&&b.has(r.related)))
+const priceCheck=selectRows({state:'priceCheck'},at)
+assert.deepEqual(new Set(priceCheck.map(x=>x.choice)),new Set(db.items.filter(i=>i.cost==='coins'&&!i.price).map(i=>i.id)))
+console.log(historical.length,'modern comparisons,',new Set(priceCheck.map(x=>x.choice)).size,'prices to check. Appearance tests passed.')
 console.log('Passed',rows.length,'rows,',byID.size,'choices, 28 filter comparisons, equipment and color tests.')
