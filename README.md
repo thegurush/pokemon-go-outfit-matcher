@@ -9,13 +9,23 @@ Choose an image of a Pokémon on a plain or transparent background. Tap the uplo
 - Free includes past free rewards. Turn on Obtainable too for currently documented free routes.
 - Obtainable requires a documented way for an eligible player to obtain the item. Some routes require a purchase, research, rank or location. Unknown availability stays out of this view. The app checks time-limited offers against the device clock.
 - Neither filter changes color scores. Ownership is never assumed.
-- Uploaded images stay on your device. The app reads the existing wardrobe pages under `assets/` to display selected garment previews. It checks the expected file before isolating the garment. Open image and Source page visit the original external resources only when selected. An external site may limit access.
+- Your Pokémon image stays on your device. The page requests pictures for visible and nearby items from the existing site assets, Serebii and PokeMiners on GitHub. The wardrobe index also uses WikiDex for six hairstyles. Those hosts can see requests for specific catalog files. The app does not send them your upload, filename, search text or palette.
+
+## Viewing garments
+
+Tap a picture in an outfit, swap list, saved look, detail panel or wardrobe entry to enlarge it. Close the picture to stay on the same page. If a source fails, the app tries a reviewed backup where available. **Retry preview** makes another attempt without changing the outfit. The matcher uses the previously measured colors even if the network is offline.
 
 ## Catalog snapshot · December 28, 2026
 
-The wardrobe index has 1,819 records and 1,628 matching choices. Related presentations can share one choice. A total of 277 wardrobe images represent 282 choices, including five pairs with identical icons. Select **With previews** in the index to browse them. The remaining matching choices have external image links. Incomplete entries remain in the index.
+The wardrobe index contains 1,819 records. All 1,628 matching choices have an inline picture assigned. The **Wardrobe photos** filter shows 282 choices covered by 277 photos on the existing site. Another 1,346 choices use individual garment icons from their original hosts. Related cuts can share a picture. The full index also includes 52 hair and eye color swatches and 23 hairstyle entries, 10 with individual previews.
 
-At review, 53 matching choices had unconfirmed availability. The 55 historical identity checks and two missing independent garment images are separate from this number. Some equipment combinations use conservative restrictions. Prices and eligibility can change. Complex image backgrounds and color rankings may still need improvement.
+At review, 43 matching choices had unconfirmed availability. The Obtainable filter excludes those and the 338 confirmed unavailable choices. Current counts change with event deadlines. Separate from these figures, 55 historical entries need identity checks and two black Team Valor garments need independent visual evidence. Those 57 records stay searchable outside the matching pool.
+
+The two Egg Incubator Backpack entries now use the orange incubator and its measured palette. Availability checks also resolved 10 variants of past sponsor rewards. Some equipment combinations still have conservative restrictions. Prices and eligibility can change. Complex image backgrounds and color rankings may still need improvement.
+
+## Sources and display
+
+This independent, noncommercial project loads item illustrations on demand from [Serebii](https://www.serebii.net/pokemongo/style.shtml), [PokeMiners](https://github.com/PokeMiners/pogo_assets) and [WikiDex](https://www.wikidex.net/wiki/Tienda_de_moda). No third-party image library is included in this update. Image availability depends on the original hosts. Artwork remains with its rights holders. Inline references do not establish permission to redistribute artwork.
 
 ## Site files
 
