@@ -17,6 +17,14 @@ Below the look buttons, each outfit shows a hair color and an eye color. Open **
 
 The matcher skips bags with full onesies and conservatively omits them from combined garments except the separate Crown Tundra pieces and the documented Clemont outfit. This is a styling rule, not a claim about every combination the game allows.
 
+## Matching and filter checks
+
+The matcher considers all measured colors, including trim. It penalizes excess black relative to the sample and gives similar shades more latitude than unrelated hues. Repeated small saturated details may influence eye color, without changing clothing eligibility. Eye placement is not detected. A worn reference for the green-strap Egg Backpack informs its visible area and strap weighting. Other garments primarily use icon colors. Optional bags, hats and gloves can be omitted. Known wardrobe locations appear on clothing cards.
+
+The wardrobe index offers **Competition prizes** and **Matching items with missing cost or access info** under Review status. Filter counts for matching choices deduplicate related cuts. Only matching choices enter outfits. The [New Year's announcement](https://www.pokemongo.com/en/news/new-years-2027) supplies the free shop window for two index-only items. The [Max Out announcement](https://pokemongo.com/news/go-battle-league-max-out) and [gloves catalog](https://bulbapedia.bulbagarden.net/wiki/Style_(GO)/Gloves) identify the past Expert reward. The [2026 Asia Championship Series](https://goasia-championship-2026.com/en/) identifies a route for the Regional Champ 2026 Tee.
+
+Run `node check-matcher.cjs` from the repository root with Node 22 or later to compare the two pages, test event boundaries, check clothing compatibility and exercise color scoring. This test does not call external image hosts.
+
 ## Viewing garments
 
 Tap a picture in an outfit, swap list, saved look, detail panel or wardrobe entry to enlarge it. Close the picture to stay on the same page. If a source fails, the app tries a reviewed backup where available. **Retry preview** makes another attempt without changing the outfit. The matcher uses the previously measured colors even if the network is offline.
@@ -25,7 +33,7 @@ Tap a picture in an outfit, swap list, saved look, detail panel or wardrobe entr
 
 The wardrobe index contains 1,819 records. All 1,628 matching choices have an inline picture assigned. The **Wardrobe photos** filter shows 282 choices covered by 277 photos on the existing site. Another 1,346 choices use individual garment icons from their original hosts. Related cuts can share a picture. The full index also includes 52 hair and eye color swatches and 23 hairstyle entries, 10 with individual previews.
 
-At review, 43 matching choices had unconfirmed availability. The Obtainable filter excludes those and the 338 confirmed unavailable choices. Current counts change with event deadlines. Separate from these figures, 55 historical entries need identity checks and two black Team Valor garments need independent visual evidence. Those 57 records stay searchable outside the matching pool.
+Before the December 28 evening cutoff, 42 choices had unconfirmed availability and 339 had no active route. Two choices have unknown acquisition cost, the Fitted Shirt and Arizona Helmet. Another 53 have a documented PokéCoin route without a confirmed numeric price. A coin purchase is excluded from current free results regardless of the amount. Competition prizes have a separate label because tournament admission can vary. Current counts change with event deadlines. Separate from these figures, 55 historical entries need identity checks and two black Team Valor garments need independent visual evidence. Those 57 records stay searchable outside the matching pool.
 
 The two Egg Incubator Backpack entries now use the orange incubator and its measured palette. Availability checks also resolved 10 variants of past sponsor rewards. Some equipment combinations still have conservative restrictions. Prices and eligibility can change. Complex image backgrounds and color rankings may still need improvement.
 

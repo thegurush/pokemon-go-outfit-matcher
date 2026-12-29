@@ -1,0 +1,91 @@
+// Run from the site root with Node 22 or later. Uses the shipped data and functions.
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const read=name=>readFileSync(name+'.html','utf8')
+const auto=read('automatic'), index=read('wardrobe-index')
+const section=(s,x,y)=>{
+  const start=s.indexOf(x),end=s.indexOf(y,start+1)
+  assert(start>=0&&end>start,x)
+  return s.slice(start,end)
+}
+for(const s of [auto,index]) new Function(section(s,'<script>','</script>').slice(8))
+const clock=s=>section(s,'const windowClock','function windowNotice')
+const {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag}=new Function(
+  section(auto,'const VALID_COSTS','function parseHex')+clock(auto)+
+  section(auto,'const coreSlots','const $=id=>')+
+  'return {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag}')()
+const {rows,selectRows,accessAt}=new Function(section(index,'const index=','// Both pages')+clock(index)+
+  section(index,'const {rows','const by=id=>')+'return {rows,selectRows,accessAt}')()
+const pictures=s=>new Set(JSON.parse(s.split('id="catalog-photos">')[1].split('</script>')[0]).map(x=>x[0]))
+const a=pictures(auto),b=pictures(index)
+const byID=new Map(db.items.map(i=>[i.id,i]))
+assert.equal(byID.size,db.items.length)
+assert.equal(rows.length,db.records)
+assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
+for(const r of rows){
+  assert(r.id&&r.name&&r.cat&&r.cost&&r.available&&r.citation?.length,r.id)
+  if(!r.choice)continue
+  const i=byID.get(r.choice)
+  assert(i&&i.visualVerified&&i.colors.length&&i.source&&i.how&&i.checked,r.id)
+  assert(a.has(i.id)&&b.has(i.id),i.id)
+  assert.equal(i.cost,r.cost,i.id)
+  assert.equal(i.price,r.price,i.id)
+  assert.equal(i.availability,r.available,i.id)
+  assert.deepEqual(i.timing,r.timing,i.id)
+  assert.equal(!!i.pastFree,!!r.pastFree,i.id)
+  assert(Math.abs(i.colors.reduce((n,c)=>n+c.weight,0)-1)<.001,i.id)
+  assert(i.colors.every(c=>c.weight>=0&&c.rgb.length===3&&c.rgb.every(k=>k>=0&&k<=255)),i.id)
+}
+for(const d of ['2026-12-28T19:59','2026-12-28T20:00','2026-12-29T09:59','2026-12-29T10:00','2027-01-04T19:59','2027-01-04T20:00','2027-03-03T00:01']){
+  const now=new Date(d)
+  for(const free of [false,true])for(const obtain of [false,true]){
+    const pool=eligiblePool(db.items,{freeOnly:free,obtainableOnly:obtain},now)
+    const selected=selectRows({state:'usable',free,obtain},now)
+    assert.deepEqual(selected.map(r=>r.choice).sort(),pool.map(i=>i.id).sort(),d)
+    if(obtain)assert(pool.every(i=>i.availability==='available'))
+    if(free)assert(pool.every(i=>i.cost==='free'||(!obtain&&i.pastFree)))
+    if(!free&&!obtain)assert.equal(pool.length,byID.size)
+  }
+  const tops=selectRows({state:'announced',free:true,obtain:true},now).filter(r=>/New Year/.test(r.name))
+  assert.equal(tops.length,d>='2026-12-29T10:00'&&d<'2027-01-04T20:00'?2:0,d)
+}
+const palette=[{rgb:[175,190,50],weight:.67},{rgb:[90,70,50],weight:.25},{rgb:[255,240,195],weight:.08}]
+for(const freeOnly of [false,true])for(const obtainableOnly of [false,true]){
+  const pool=eligiblePool(db.items,{freeOnly,obtainableOnly},new Date('2026-12-28T17:00'))
+  const m=engine(pool,palette)
+  assert.equal(m.options.length,3)
+  for(const [j,pieces] of m.options.entries()){
+    const occupied=new Set()
+    for(const item of pieces){
+      assert(pool.some(x=>x.id===item.id))
+      for(const k of [item.category,...(item.covers||[])]){
+        assert(!occupied.has(k),k)
+        occupied.add(k)
+      }
+      assert(m.alternatives(pieces,item).every(i=>sameSlots(i,item)))
+    }
+    assert.deepEqual(appearanceFor(m,j,db.appearance).map(x=>x.category),['hair_colors','eye_colors'])
+  }
+}
+for(const top of db.items.filter(i=>i.type)){
+  const pool=[top,...['bottoms','footwear','bags','hats','gloves'].map(k=>db.items.find(i=>i.category===k&&!i.covers))]
+  const parts=engine(pool,palette).options[0]
+  assert(parts.every(i=>!top.blocked.includes(i.category)&&i.category!=='bottoms'))
+  if(omitBag(top))assert(!parts.some(i=>i.category==='bags'))
+}
+const mono=rgb=>[{rgb,weight:1}]
+const p=engine([],mono([179,181,49])).targets
+const cost=colors=>prepare({colors},p).mismatch
+assert(cost(mono([158,159,43]))<cost([{rgb:[179,181,49],weight:.8},{rgb:[0,203,218],weight:.2}]))
+const warm=engine([],mono([176,141,102])).targets
+assert(prepare({colors:mono([179,148,106])},warm).mismatch<prepare({colors:mono([4,4,4])},warm).mismatch)
+const stress=engine(db.items,[{rgb:[255,242,208],weight:.95},{rgb:[10,10,10],weight:.05}])
+assert(stress.options[0].find(x=>x.category==='tops').dark<.4)
+assert(stress.options[0].filter(x=>x.category==='bottoms').every(x=>x.dark<.5))
+const pixels=Buffer.from([...Array(990).fill([120,150,55,255]).flat(),...Array(10).fill([242,200,22,255]).flat()])
+const accents=measureSubject({data:pixels})
+assert.equal(accents.length,1)
+assert(accents.accents.length)
+assert.equal(selectRows({state:'prizes',free:true},new Date()).length,0)
+assert(selectRows({state:'prizes'},new Date()).length>0)
+console.log('Passed',rows.length,'rows,',byID.size,'choices, 28 filter comparisons, equipment and color tests.')
