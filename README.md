@@ -11,6 +11,12 @@ Choose an image of a Pokémon on a plain or transparent background. Tap the uplo
 - Neither filter changes color scores. Ownership is never assumed.
 - Your Pokémon image stays on your device. The page requests pictures for visible and nearby items from the existing site assets, Serebii and PokeMiners on GitHub. The wardrobe index also uses WikiDex for six hairstyles. Those hosts can see requests for specific catalog files. The app does not send them your upload, filename, search text or palette.
 
+## Hair and eye colors
+
+Below the look buttons, each outfit shows a hair color and an eye color. Open **Show position** to see the highlighted dot in the two sections of each Appearance grid. Free and Obtainable apply to clothing only. Color availability is unverified. Saved outfits retain the suggested colors.
+
+The matcher skips bags with full onesies and conservatively omits them from combined garments except the separate Crown Tundra pieces and the documented Clemont outfit. This is a styling rule, not a claim about every combination the game allows.
+
 ## Viewing garments
 
 Tap a picture in an outfit, swap list, saved look, detail panel or wardrobe entry to enlarge it. Close the picture to stay on the same page. If a source fails, the app tries a reviewed backup where available. **Retry preview** makes another attempt without changing the outfit. The matcher uses the previously measured colors even if the network is offline.

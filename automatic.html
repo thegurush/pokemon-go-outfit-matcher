@@ -94,6 +94,19 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 .site-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:14px 0 0}
 .site-links a{font-size:.92rem;font-weight:660;min-height:42px;display:inline-flex;align-items:center;text-underline-offset:4px}
 .site-links a:focus-visible{outline:2px solid currentColor}header .site-links a{color:#bcf5dd}main .site-links a{color:#96f5d8}
+
+#swatches{margin:14px 0 20px}
+#swatches:empty{display:none}
+#swatches .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#swatches .tile{padding:12px;min-width:0}
+#swatches .tile h3{margin:0 0 8px;font-size:1rem}
+#swatches .strip{height:26px;margin:0;box-shadow:inset 0 0 0 1px #ffffff29}
+#swatches .tile p{margin:8px 0 0;line-height:1.45}
+#swatches summary{padding:10px 0 2px;font-size:.9rem}
+#swatches .color-map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-width:176px;margin:10px 4px}
+.color-map span{border-radius:50%;aspect-ratio:1;box-shadow:0 0 0 1px #ffffff33}
+.color-map .chosen{outline:2px solid var(--mint);outline-offset:2px;box-shadow:0 0 0 2px #10252a}
+@media(max-width:365px){#swatches .tile{padding:9px}#swatches .color-map{gap:6px;margin:8px 1px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -176,8 +189,8 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 <button id="save" class="soft"><svg class="icon"><use href="#bookmark"/></svg><span>Save outfit</span></button></div>
 <div id="looks"></div>
 <div id="notice"></div>
+<section id="swatches" aria-label="Hair and eye color suggestions"></section>
 <div id="items" class="grid"></div>
-<div id="swatches"></div>
 <details id="more"><summary>More matching accessories</summary><div class="grid" id="extras"></div></details>
 </section>
 <nav class="site-links" aria-label="Other tools"><a href="wardrobe-index.html">Wardrobe index</a><a href="./">Manual tool</a></nav><div id="foot"><span><svg class="icon"><use href="#lock"/></svg>Your image stays on this device</span><details><summary>Catalog &amp; sources</summary>
@@ -1095,8 +1108,14 @@ function prepare(item,targets){
   }
   return {...item,costs,coverage,mismatch}
 }
+// Omit bags on one-piece combinations. Crown Tundra has separate pants
+// and the Clemont outfit has direct visual evidence of a separate pack.
+function omitBag(i){
+  return i.blocked?.includes('bags') || (i.type==='top_bottom_combination' &&
+    !i.id.startsWith('pgo:tops:crown-tundra-uniform:') && i.id!=='pgo:tops:clemont-style-outfit')
+}
 function sameSlots(a,b){
-  return a.category===b.category && a.type===b.type && String(a.blocked)===String(b.blocked)
+  return !!omitBag(a)===!!omitBag(b) && a.category===b.category && a.type===b.type && String(a.blocked)===String(b.blocked)
     && String(a.covers)===String(b.covers)
 }
 function areaWeight(i){
@@ -1151,7 +1170,7 @@ function engine(items,palette){
       const candidates=shortlist(groups[s])
       const grown=[]
       for(const look of choices){
-        if(look.pieces.some(i=>i.covers?.includes(s))){grown.push(look);continue}
+        if(look.pieces.some(i=>i.covers?.includes(s)||(s==='bags'&&omitBag(i)))){grown.push(look);continue}
         for(const item of candidates){
           const pieces=look.pieces.concat(item)
           grown.push({pieces,score:rate(pieces)})
@@ -1192,8 +1211,8 @@ function engine(items,palette){
   return {groups,targets,options,alternatives,rate}
 }
 // Use the original look so replacing one garment never changes the other suggestions.
-function appearanceFor(model,index,swatches,filters){
-  if(filters.freeOnly||filters.obtainableOnly||!swatches.length)return []
+function appearanceFor(model,index,swatches){
+  if(!swatches.length)return []
   const picks=[], pieces=model.options[index].slice()
   for(const group of ['hair_colors','eye_colors']){
     const scored=swatches.filter(i=>i.category===group).map(i=>{
@@ -1266,7 +1285,7 @@ function details(i){
   if(i.timing)box.append(el('p',windowNotice(i.timing)))
   if(i.shop)box.append(el('p','Shop route checked '+i.checked+' using published sources. Stock can change.'))
   if(i.pastFree)box.append(el('p','Free alone includes past rewards. Turn on Obtainable too for items you can get free now.'))
-  if(i.type)box.append(el('p',i.type==='full_onesie'?'Covers the top and bottoms. This look omits '+[...i.blocked,'gloves'].map(k=>labels[k].toLowerCase()).join(', ')+'.':'Includes the top and bottoms. Can be worn with a hat, shoes and a bag.'))
+  if(i.type)box.append(el('p',i.type==='full_onesie'?'Covers the top and bottoms. This look omits '+[...i.blocked,'gloves'].map(k=>labels[k].toLowerCase()).join(', ')+'.':omitBag(i)?'Includes the top and bottoms. This look leaves off the bag.':'Includes the top and bottoms. Can be worn with a hat, shoes and a bag.'))
   box.append(link('View catalog source',i.source))
   if(i.preview&&i.visualPage&&i.visualPage!==i.source&&i.visualPage!==i.conditions)box.append(el('br'),link('View visual source',i.visualPage))
   if(i.conditions)box.append(el('br'),link('View acquisition source',i.conditions))
@@ -1361,23 +1380,35 @@ const appearanceLabel=pick=>pick.category==='hair_colors'?'Hair color':'Eye colo
 const locationLabel=p=>'Section '+p.section+' · Row '+p.row+' · Column '+p.column
 function recommendations(){
   const box=$('swatches');box.replaceChildren()
-  const f=filters()
-  picks=appearanceFor(model,look,db.appearance,f)
+  picks=appearanceFor(model,look,db.appearance)
   if(!picks.length)return
   const row=el('div','','grid')
   for(const pick of picks){
     const card=el('article','','tile')
     card.append(el('h3',appearanceLabel(pick)),strip(pick.colors),el('p',locationLabel(pick)))
+    const guide=el('details')
+    guide.append(el('summary','Show position'))
+    for(const section of [1,2]){
+      const grid=el('div','','color-map')
+      grid.setAttribute('aria-hidden','true')
+      for(const sw of db.appearance.filter(s=>s.category===pick.category&&s.section===section)){
+        const dot=el('span','',sw.id===pick.id?'chosen':'')
+        dot.style.backgroundColor='rgb('+sw.colors[0].rgb.join(',')+')'
+        grid.append(dot)
+      }
+      guide.append(el('p','Section '+section),grid)
+    }
+    card.append(guide)
     row.append(card)
   }
-  box.append(row,el('p','Use the color grids in Appearance. Cost and availability are unconfirmed, so these suggestions are hidden when either filter is on.','swatch-note'))
+  box.append(row,el('p','Find these colors in Style → Appearance. Clothing filters don’t apply to colors. Color availability is unverified.','swatch-note'))
 }
 function render(){
   $('results').hidden=!selected().length
   if(!selected().length)return
   const full=selected().find(i=>i.type)
   const covered=k=>selected().some(i=>i.covers?.includes(k))
-  const missing=coreSlots.filter(k=>!model.groups[k]?.length&&!covered(k)&&!(k==='bottoms'&&full)&&!full?.blocked.includes(k)&&!(full?.type==='full_onesie'&&k==='gloves'))
+  const missing=coreSlots.filter(k=>!model.groups[k]?.length&&!covered(k)&&!(k==='bags'&&full&&omitBag(full))&&!(k==='bottoms'&&full)&&!full?.blocked.includes(k)&&!(full?.type==='full_onesie'&&k==='gloves'))
   $('heading').textContent=missing.some(k=>['tops','bottoms','footwear'].includes(k))?'Partial outfit':'Your outfit'
   $('notice').textContent=missing.length?'No confirmed match with these filters for '+missing.map(k=>labels[k].toLowerCase()).join(', ')+'.':''
   $('looks').replaceChildren(...looks.map((_,k)=>{
