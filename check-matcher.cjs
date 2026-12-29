@@ -30,6 +30,7 @@ for(const r of rows){
   assert(a.has(i.id)&&b.has(i.id),i.id)
   assert.equal(i.cost,r.cost,i.id)
   assert.equal(i.price,r.price,i.id)
+  assert.equal(i.priceNote,r.priceNote,i.id)
   assert.equal(i.availability,r.available,i.id)
   assert.deepEqual(i.timing,r.timing,i.id)
   assert.equal(!!i.pastFree,!!r.pastFree,i.id)
@@ -44,9 +45,9 @@ for(const d of ['2026-12-28T19:59','2026-12-28T20:00','2026-12-29T09:59','2026-1
     assert.deepEqual(selected.map(r=>r.choice).sort(),pool.map(i=>i.id).sort(),d)
     if(obtain)assert(pool.every(i=>i.availability==='available'))
     if(free)assert(pool.every(i=>i.cost==='free'||(!obtain&&i.pastFree)))
-    if(!free&&!obtain)assert.equal(pool.length,byID.size)
+    if(!free&&!obtain)assert.equal(pool.length,byID.size-(d<'2026-12-29T10:00'?2:0))
   }
-  const tops=selectRows({state:'announced',free:true,obtain:true},now).filter(r=>/New Year/.test(r.name))
+  const tops=selectRows({state:'usable',free:true,obtain:true},now).filter(r=>/New Year/.test(r.name))
   assert.equal(tops.length,d>='2026-12-29T10:00'&&d<'2027-01-04T20:00'?2:0,d)
 }
 const palette=[{rgb:[175,190,50],weight:.67},{rgb:[90,70,50],weight:.25},{rgb:[255,240,195],weight:.08}]
@@ -85,7 +86,10 @@ assert(stress.options[0].filter(x=>x.category==='bottoms').every(x=>x.dark<.5))
 const pixels=Buffer.from([...Array(990).fill([120,150,55,255]).flat(),...Array(10).fill([242,200,22,255]).flat()])
 const accents=measureSubject({data:pixels})
 assert.equal(accents.length,1)
-assert(accents.accents.length)
+assert.equal(accents.accents,undefined)
+assert.equal(db.items.filter(i=>i.cost==='coins'&&!i.price&&!i.priceNote).length,0)
+assert.equal(selectRows({state:'usable',obtain:true},new Date('2026-12-29T12:00')).filter(r=>['Tangrowth Sweater','Stunfisk Cardigan','Holiday Headband'].includes(r.name)).length,2)
+assert.equal(accessAt(rows.find(x=>x.name==='Holiday Headband'),new Date('2026-12-29T12:00')),'unavailable')
 assert.equal(selectRows({state:'prizes',free:true},new Date()).length,0)
 assert(selectRows({state:'prizes'},new Date()).length>0)
 // A missing main color belongs in hair when possible. A second, smaller
