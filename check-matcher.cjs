@@ -112,3 +112,23 @@ const priceCheck=selectRows({state:'priceCheck'},at)
 assert.deepEqual(new Set(priceCheck.map(x=>x.choice)),new Set(db.items.filter(i=>i.cost==='coins'&&!i.price).map(i=>i.id)))
 console.log(historical.length,'modern comparisons,',new Set(priceCheck.map(x=>x.choice)).size,'prices to check. Appearance tests passed.')
 console.log('Passed',rows.length,'rows,',byID.size,'choices, 28 filter comparisons, equipment and color tests.')
+
+// Verify every linked variant, including rows grouped into a single outfit choice.
+for(const r of rows.filter(r=>r.choice)){
+  const item=byID.get(r.choice)
+  assert.equal(r.acquisition,item.how,r.id)
+  for(const url of [item.source,item.conditions].filter(Boolean))assert(r.citation.includes(url),r.id)
+  const hex=rgb=>'#'+Buffer.from(rgb).toString('hex').toUpperCase()
+  assert.deepEqual(r.palette,item.colors.map(c=>[hex(c.rgb),c.weight]),r.id)
+}
+const reviewed=selectRows({state:'changed'},at)
+assert(reviewed.length&&reviewed.every(r=>r.checked===db.date))
+const helmet=reviewed.find(r=>r.name==='Arizona Helmet')
+assert.equal(helmet.cost,'real_money')
+assert(!selectRows({free:true},at).includes(helmet))
+assert.equal(reviewed.find(r=>r.name==='GO Wild Area 2024 Tee').release,'2024-11-15')
+const willow=r=>r.name.startsWith('Professor Willow–Style')
+assert.equal(selectRows({free:true,state:'usable'},at).filter(willow).length,5)
+assert(!selectRows({obtain:true},at).some(willow))
+assert.equal(selectRows({q:'gold gym leader medal',state:'priceCheck'},at).length,6)
+console.log('Verified',reviewed.length,'updated records and',rows.filter(r=>r.choice).length,'linked rows.')
