@@ -17,9 +17,11 @@ Below the look buttons, each outfit shows a hair color and an eye color. Open **
 
 The matcher skips bags with full onesies and conservatively omits them from combined garments except the separate Crown Tundra pieces and the documented Clemont outfit. This is a styling rule, not a claim about every combination the game allows.
 
+Choose **Items with pairing rules** in the wardrobe index to see which separate pieces the matcher leaves off. Headwear that includes eyewear or covers the face can suppress extra glasses or masks. These are conservative styling choices. Accessory suggestions refresh after a swap.
+
 ## Matching and filter checks
 
-The matcher considers all measured colors, including trim. It penalizes excess black relative to the sample and gives similar shades more latitude than unrelated hues. The same prominent palette guides clothes, hair and eyes. The matcher does not locate Pokémon eyes or give tiny isolated highlights special priority. A worn reference for the green-strap Egg Backpack informs its visible area and strap weighting. Other garments primarily use icon colors. Optional bags, hats and gloves can be omitted. Known wardrobe locations appear on clothing cards.
+The matcher considers all measured colors, including trim. Each swatch contributes to color coverage according to its visible area and similarity to the target. This affects clothing, hair and eye suggestions. It penalizes excess black relative to the sample and gives similar shades more latitude than unrelated hues. The same prominent palette guides clothes, hair and eyes. The matcher does not locate Pokémon eyes or give tiny isolated highlights special priority. A worn reference for the green-strap Egg Backpack informs its visible area and strap weighting. Other garments primarily use icon colors. Optional bags, hats and gloves can be omitted. Known wardrobe locations appear on clothing cards.
 
 The **2016 with modern comparison** view shows 41 historical records. Open one to compare its measured colors with a modern image and palette. These comparisons do not establish that a legacy item is the same as the modern garment. **Unconfirmed PokéCoin price** lists choices with a known currency and an uncertain amount. **Historical price evidence** narrows that list to dated or cut-specific reports. Past prices never set a current price or qualify an item for Free.
 

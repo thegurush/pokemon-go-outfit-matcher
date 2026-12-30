@@ -10,10 +10,10 @@ const section=(s,x,y)=>{
 }
 for(const s of [auto,index]) new Function(section(s,'<script>','</script>').slice(8))
 const clock=s=>section(s,'const windowClock','function windowNotice')
-const {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag}=new Function(
+const {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag,skips,pairing}=new Function(
   section(auto,'const VALID_COSTS','function parseHex')+clock(auto)+
   section(auto,'const coreSlots','const $=id=>')+
-  'return {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag}')()
+  'return {db,eligiblePool,engine,appearanceFor,measureSubject,prepare,sameSlots,omitBag,skips,pairing}')()
 const {rows,selectRows,accessAt}=new Function(section(index,'const index=','// Both pages')+clock(index)+
   section(index,'const {rows','const by=id=>')+'return {rows,selectRows,accessAt}')()
 const pictures=s=>new Set(JSON.parse(s.split('id="catalog-photos">')[1].split('</script>')[0]).map(x=>x[0]))
@@ -122,11 +122,11 @@ for(const r of rows.filter(r=>r.choice)){
   assert.deepEqual(r.palette,item.colors.map(c=>[hex(c.rgb),c.weight]),r.id)
 }
 const reviewed=selectRows({state:'changed'},at)
-assert(reviewed.length&&reviewed.every(r=>r.checked===db.date))
-const helmet=reviewed.find(r=>r.name==='Arizona Helmet')
+assert(reviewed.length&&reviewed.every(r=>r.checked===db.date||r.pairingChecked===db.date))
+const helmet=rows.find(r=>r.name==='Arizona Helmet')
 assert.equal(helmet.cost,'real_money')
 assert(!selectRows({free:true},at).includes(helmet))
-assert.equal(reviewed.find(r=>r.name==='GO Wild Area 2024 Tee').release,'2024-11-15')
+assert.equal(rows.find(r=>r.name==='GO Wild Area 2024 Tee').release,'2024-11-15')
 const willow=r=>r.name.startsWith('Professor Willow–Style')
 assert.equal(selectRows({free:true,state:'usable'},at).filter(willow).length,5)
 assert(!selectRows({obtain:true},at).some(willow))
@@ -148,3 +148,40 @@ assert(historical.length>=41)
 for(const r of historical)assert.equal(r.cat,byID.get(r.related).category,r.id)
 assert(!rows.some(r=>r.status==='historical_identity'&&r.choice))
 console.log(priceHistory.length,'historical price records. All price and comparison checks passed.')
+
+// Catalog descriptions must mirror the live exclusions for every selectable cut.
+const paired=selectRows({state:'pairing'},at)
+assert.deepEqual(new Set(paired.map(r=>r.choice)),new Set(db.items.filter(i=>pairing(i).length).map(i=>i.id)))
+for(const r of rows.filter(r=>r.choice))assert.deepEqual(r.omit||[],pairing(byID.get(r.choice)),r.id)
+for(const i of db.items){
+  if(i.type==='full_onesie')assert(skips(i,'bags')&&skips(i,'bottoms')&&skips(i,'gloves'),i.id)
+  if(i.type==='top_bottom_combination'){
+    assert(!skips(i,'hats')&&!skips(i,'footwear'),i.id)
+    if(!/^(Crown Tundra Uniform|Clemont-Style Outfit)/.test(i.name))assert(skips(i,'bags'),i.id)
+  }
+  if(i.name.endsWith('Onesie'))assert(skips(i,'hats')&&skips(i,'bags'),i.id)
+  if(['Zorua Onesie','Zeraora Onesie','Bewear Onesie'].includes(i.name))assert(skips(i,'footwear'),i.id)
+  if(['Gengar Onesie','Pikachu Onesie','Snorlax Onesie'].includes(i.name))assert(!skips(i,'footwear'),i.id)
+}
+const blueLogo=prepare({colors:[{rgb:blue,weight:.01},{rgb:[253,120,0],weight:.99}]},engine([],mono(blue)).targets)
+assert.equal(blueLogo.coverage[0],.01)
+assert(blueLogo.mismatch>30)
+// Shiny Groudon reference palette. Check the known shoes and front straps.
+const reference=[[205,212,25,230343],[18,16,15,152703],[113,102,92,149168],[171,177,24,129796],[233,232,240,82146],[194,189,197,80902],[217,237,81,78839],[94,99,28,51609],[220,233,136,28656],[31,17,57,15838]].map(([r,g,b,w])=>({rgb:[r,g,b],weight:w/1e6}))
+const groudon=engine(db.items,reference)
+const first=groudon.options[0]
+const cells=JSON.parse(section(auto,'id="wardrobe-positions">','</script>').split('>')[1]).locations
+for(const cell of ['1512','2122'])assert(first.some(i=>cells[cell].choices.includes(i.id)),cell)
+const goggles=db.items.find(i=>i.name==='Guzma-Style Glasses')
+const cap=db.items.find(i=>i.name==='Ball Cap')
+assert(sameSlots(goggles,cap)&&skips(goggles,'glasses')&&!skips(cap,'glasses'))
+for(const option of groudon.options){
+  for(const current of option){
+    for(const other of groudon.alternatives(option,current)){
+      for(const kept of option.filter(i=>i!==current)){
+        assert(!skips(other,kept.category)&&!skips(kept,other.category),other.id)
+      }
+    }
+  }
+}
+console.log('Pairing rules, color coverage, reference shoes, bag and swaps passed.')
