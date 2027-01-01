@@ -212,3 +212,19 @@ for(const swatches of stylePalettes){
 assert(bare>=3&&distinct>=3)
 assert.equal(appearanceFor(groudon,0,db.appearance).length,2)
 console.log('Alternative outfits and optional headwear checks passed.')
+
+const contrast=engine(db.items,[
+  [24,24,24,39],[253,247,235,31],[72,71,68,11],[240,226,186,6],
+  [242,208,85,5],[114,114,111,4],[211,191,133,4]
+].map(([r,g,b,w])=>({rgb:[r,g,b],weight:w/100})))
+const winner=contrast.options[0]
+assert(contrast.styleScore(winner)<contrast.rate(winner),'Coordinated dark top with visible trim')
+assert(contrast.options.every(p=>contrast.styleScore(p)>=contrast.styleScore(winner)))
+const light=engine(db.items,[{rgb:[248,244,228],weight:.87},{rgb:[242,208,85],weight:.13}])
+assert(light.options.every(p=>light.styleScore(p)>=light.rate(p)),'No dark trim bonus on a light subject')
+for(const page of [auto,index,read('index')]){
+  assert(page.includes('href="matcher.css"'))
+  assert.equal((page.match(/aria-current="page"/g)||[]).length,1)
+  new Function(section(page,'<script id="tts-background-randomizer">','</script>').split('>').slice(1).join('>'))
+}
+console.log('Contrast, shared theme and navigation checks passed.')

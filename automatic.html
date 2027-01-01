@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https://www.serebii.net/pokemongo/clothing/; connect-src 'self' https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Clothing/ https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Clothing/; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0b1e23">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https://www.serebii.net/pokemongo/clothing/; connect-src 'self' https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Clothing/ https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Clothing/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Pokémon GO Outfit Matcher · Early access</title>
@@ -107,8 +107,35 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 .color-map span{border-radius:50%;aspect-ratio:1;box-shadow:0 0 0 1px #ffffff33}
 .color-map .chosen{outline:2px solid var(--mint);outline-offset:2px;box-shadow:0 0 0 2px #10252a}
 @media(max-width:365px){#swatches .tile{padding:9px}#swatches .color-map{gap:6px;margin:8px 1px}}
-</style></head>
-<body>
+</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css">
+<!-- TTS V74 approved background end -->
+<!-- TTS V76 early background start -->
+<script id="tts-background-randomizer">
+(()=>{
+ // Replace only the base64 SVG in tts-background-style. Use a trusted 2:3 SVG,
+ // with viewBox="0 0 WIDTH HEIGHT", a fixed base rect, then self-closing paths
+ // with explicit six-digit hex fill/stroke. Shared colors stay coordinated.
+ try {
+  const source='--tts-bg-art:'+getComputedStyle(document.documentElement).getPropertyValue('--tts-bg-art').trim();
+  const encoded=source.match(/--tts-bg-art:url\("data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)"\)/)[1];
+  const svg=atob(encoded);
+  const view=svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+  if(!view||+view[1]<=0||+view[2]<=0||Math.abs(+view[1]/+view[2]-2/3)>0.000001)throw Error('Expected 2:3 SVG viewBox');
+  const paths=[...svg.matchAll(/<path\b[^>]*\/>/g)];
+  if(!paths.length||paths.length!==[...svg.matchAll(/<path\b/g)].length)throw Error('Expected self-closing paths');
+  const palette=[...new Set(paths.flatMap(m=>[...m[0].matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(c=>c[1].toUpperCase())))];
+  if(!palette.length)throw Error('No artwork colors');
+  const shuffled=palette.slice(), entropy=new Uint32Array(palette.length+1);
+  if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(entropy);else throw Error('Secure entropy unavailable');
+  let n=0;const random=()=>entropy[n++]/4294967296;
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  const x=random()<.5,y=random()<.5;
+  const transformed=svg.replace(/<path\b[^>]*\/>/g,tag=>`<g transform="translate(${x?view[1]:0} ${y?view[2]:0}) scale(${x?-1:1} ${y?-1:1})">${tag.replace(/(fill|stroke)="(#[0-9A-Fa-f]{6})"/g,(m,attr,color)=>`${attr}="${shuffled[palette.indexOf(color.toUpperCase())]||color}"`)}</g>`);
+  document.documentElement.style.setProperty('--tts-bg-art',`url("data:image/svg+xml;base64,${btoa(transformed)}")`);
+ }catch(error){console.warn('Background variation unavailable; using original artwork',error);}
+})();
+</script></head>
+<body class="automatic">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="hanger" viewBox="0 0 24 24"><path d="M9.3 6.7A2.7 2.7 0 1 1 13 9.2q-1 .4-1 1.9L2 17q-1.8 1.7.7 2.1h18.6q2.5-.3.7-2.1l-10-5.9"/></symbol>
 <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12q1 0 1 1V21l-7-4.8L5 21V4.5q0-1 1-1Z"/></symbol>
@@ -117,56 +144,56 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
 </defs></svg>
 <header><div class="frame row">
-<div class="brand"><span class="logo"><svg class="icon"><use href="#hanger"/></svg></span><span><span class="kicker">Pokémon GO</span>Outfit Matcher</span></div>
+<a class="mark" href="automatic.html" aria-label="Outfit Matcher"><span>OUTFIT</span><b>MATCHER</b></a>
 <button id="saved" class="soft"><svg class="icon"><use href="#bookmark"/></svg>Saved <span id="count">0</span></button>
 </div></header>
 <main class="frame">
 <section id="hero">
 <div class="intro">
 <span class="eyebrow"><i></i> Early access</span>
-<h1>Match your<br><em>Pokémon.</em></h1>
-<p>Choose a Pokémon image and get a coordinated outfit from real Pokémon GO clothing.</p>
+<h1>Match your <em>Pokémon</em></h1>
+<p>Choose a Pokémon photo to find matching clothes, hair and eyes in Pokémon GO.</p>
 <div class="actions"><button class="primary" id="pick"><svg class="icon"><use href="#photo"/></svg>Choose image</button>
 <button id="example" class="plain">Try an example</button></div>
 </div>
-<svg id="illustration" role="img" aria-label="An illustrated mint and ivory varsity jacket with a gold lightning patch and a matching color strip" viewBox="0 0 442 348">
+<svg id="illustration" role="img" aria-label="An illustrated green and cream varsity jacket with a gold lightning patch and a matching color strip" viewBox="0 0 442 348">
 <defs>
-<linearGradient id="body" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#86efd1"/><stop offset="1" stop-color="#38bb9e"/></linearGradient>
-<linearGradient id="sleeve" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#fffcef"/><stop offset="1" stop-color="#f6e7bf"/></linearGradient>
-<pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle r="1.6" cx="3" cy="3" fill="#6cd9b3" opacity=".35"/></pattern>
+<linearGradient id="body" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#8caf69"/><stop offset="1" stop-color="#48a38c"/></linearGradient>
+<linearGradient id="sleeve" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#f6e4c5"/><stop offset="1" stop-color="#f6e4c5"/></linearGradient>
+<pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle r="1.6" cx="3" cy="3" fill="#48a38c" opacity=".35"/></pattern>
 <g id="arm">
 <path d="M-64 26Q-95 33-109 87L-143 194Q-145 209-125 213L-101 220Q-86 221-82 203L-53 124Z" fill="url(#sleeve)"/>
 <path d="M-83 77Q-91 147-118 189L-98 186L-123 208L-92 215L-62 123Z" fill="#d6bc8c" stroke="none" opacity=".6"/>
-<path d="M-105 84L-72 96M-110 100L-75 113" stroke="#359d86" stroke-width="9"/>
-<path d="M-141 201L-88 218L-95 236Q-97 241-102 239L-142 226Q-148 223-146 218Z" fill="#234142"/>
-<path d="M-144 213L-93 230" stroke="#7ae5c3" stroke-width="5"/>
+<path d="M-105 84L-72 96M-110 100L-75 113" stroke="#48a38c" stroke-width="9"/>
+<path d="M-141 201L-88 218L-95 236Q-97 241-102 239L-142 226Q-148 223-146 218Z" fill="#1f2b27"/>
+<path d="M-144 213L-93 230" stroke="#8caf69" stroke-width="5"/>
 <path d="M-127 159L-110 153M-129 176L-118 171" stroke="#d1b78d" stroke-width="3"/>
 </g>
 <path id="star" d="M0-18Q2-2 16 0Q2 2 0 18Q-3 2-16 0Q-2-3 0-18Z"/>
 </defs>
 <circle cx="220" cy="169" r="143" fill="#29605a" opacity=".6"/>
-<circle cx="220" cy="169" r="153" fill="none" stroke="#6ec7af" opacity=".27"/>
+<circle cx="220" cy="169" r="153" fill="none" stroke="#48a38c" opacity=".27"/>
 <path fill="url(#dots)" d="M318 35h103v89H318zM13 208h115v100H13z"/>
-<use href="#star" x="67" y="92" fill="#ffd477"/><use href="#star" x="371" y="183" fill="#8fecd0"/>
+<use href="#star" x="67" y="92" fill="#e7a338"/><use href="#star" x="371" y="183" fill="#8caf69"/>
 <path d="M70 129h-14m7-7v14M341 34h14m-7-7v14" stroke="#a5d8c2" stroke-width="3" stroke-linecap="round"/>
-<g transform="translate(211 40) rotate(-9 0 115) scale(.96)" stroke="#112e32" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(211 40) rotate(-9 0 115) scale(.96)" stroke="#1f2b27" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
 <use href="#arm"/><use href="#arm" transform="scale(-1 1)"/>
 <path d="M-34 8L-69 26Q-57 59-75 108L-70 217Q-70 231-58 234H58Q72 231 70 217L75 108Q58 61 69 26L34 8Z" fill="url(#body)"/>
 <path d="M-69 113Q-46 141-53 199L-37 207L-61 213L-49 229L-67 226ZM70 108L67 222L44 227L58 212L37 208L59 196Z" fill="#12856d" stroke="none" opacity=".67"/>
 <path d="M-61 37L-42 27M61 37L42 27" stroke="#c7ffe4" stroke-width="4"/>
-<path d="M-68 224H68V244Q68 249 62 249H-62Q-68 249-68 244Z" fill="#234142"/>
-<path d="M-65 236H65" stroke="#93e9c7" stroke-width="6"/>
+<path d="M-68 224H68V244Q68 249 62 249H-62Q-68 249-68 244Z" fill="#1f2b27"/>
+<path d="M-65 236H65" stroke="#8caf69" stroke-width="6"/>
 <path d="M-6 34H6V248H-6Z" fill="#2c7768" stroke-width="2.5"/>
-<path d="M-31 8Q0 17 31 8L27 29L0 41L-26 27Z" fill="#102b31"/>
-<path d="M-29 0Q0 21 29 0L39 12Q29 37 0 45Q-32 33-39 12Z" fill="#234142"/>
-<path d="M-32 10Q0 27 32 10M-29 18Q-2 37 29 18" fill="none" stroke="#84e7c0" stroke-width="3.5"/>
-<g fill="#fff2c8" stroke-width="2"><circle cy="56" r="3.5"/><circle cy="86" r="3.5"/><circle cy="116" r="3.5"/><circle cy="146" r="3.5"/><circle cy="176" r="3.5"/><circle cy="206" r="3.5"/></g>
-<path d="M-35 149L-56 190M35 149L56 190" stroke-width="13"/><path d="M-35 149L-56 190M35 149L56 190" stroke="#f9eac8" stroke-width="6"/>
-<path d="M42 62L20 94H33L26 116L54 82H40L51 62Z" fill="#ffc356" stroke-width="3.2"/>
-<path d="M-53 85H-26V109L-39 116L-53 109Z" fill="#42b79c" stroke-width="2.5"/><path d="M-49 92H-30" stroke="#a5f0c6" stroke-width="3"/>
+<path d="M-31 8Q0 17 31 8L27 29L0 41L-26 27Z" fill="#1f2b27"/>
+<path d="M-29 0Q0 21 29 0L39 12Q29 37 0 45Q-32 33-39 12Z" fill="#1f2b27"/>
+<path d="M-32 10Q0 27 32 10M-29 18Q-2 37 29 18" fill="none" stroke="#8caf69" stroke-width="3.5"/>
+<g fill="#f6e4c5" stroke-width="2"><circle cy="56" r="3.5"/><circle cy="86" r="3.5"/><circle cy="116" r="3.5"/><circle cy="146" r="3.5"/><circle cy="176" r="3.5"/><circle cy="206" r="3.5"/></g>
+<path d="M-35 149L-56 190M35 149L56 190" stroke-width="13"/><path d="M-35 149L-56 190M35 149L56 190" stroke="#f6e4c5" stroke-width="6"/>
+<path d="M42 62L20 94H33L26 116L54 82H40L51 62Z" fill="#e7a338" stroke-width="3.2"/>
+<path d="M-53 85H-26V109L-39 116L-53 109Z" fill="#48a38c" stroke-width="2.5"/><path d="M-49 92H-30" stroke="#a5f0c6" stroke-width="3"/>
 </g>
-<g transform="translate(233 271) rotate(9)" stroke="#102a2f" stroke-width="3"><rect width="161" height="50" rx="14" fill="#faf7df"/>
-<rect x="10" y="10" width="32" height="30" rx="6" fill="#5ed6af"/><rect x="46" y="10" width="32" height="30" rx="6" fill="#213e43"/><rect x="82" y="10" width="32" height="30" rx="6" fill="#ffc25b"/><rect x="118" y="10" width="32" height="30" rx="6" fill="#f6e7c0"/></g>
+<g transform="translate(233 271) rotate(9)" stroke="#1f2b27" stroke-width="3"><rect width="161" height="50" rx="14" fill="#f6e4c5"/>
+<rect x="10" y="10" width="32" height="30" rx="6" fill="#8caf69"/><rect x="46" y="10" width="32" height="30" rx="6" fill="#1f2b27"/><rect x="82" y="10" width="32" height="30" rx="6" fill="#e7a338"/><rect x="118" y="10" width="32" height="30" rx="6" fill="#f6e4c5"/></g>
 </svg>
 </section>
 <input type="file" accept="image/*" hidden id="upload">
@@ -193,7 +220,7 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 <div id="items" class="grid"></div>
 <details id="more"><summary>More matching accessories</summary><div class="grid" id="extras"></div></details>
 </section>
-<nav class="site-links" aria-label="Other tools"><a href="wardrobe-index.html">Wardrobe index</a><a href="./">Manual tool</a></nav><div id="foot"><span><svg class="icon"><use href="#lock"/></svg>Your image stays on this device</span><details><summary>Catalog &amp; sources</summary>
+<div id="foot"><span><svg class="icon"><use href="#lock"/></svg>Your image stays on this device</span><details><summary>Catalog &amp; sources</summary>
 <p id="coverage"></p>
 <section class="local-photo-tools"><p id="photo-info"></p><label class="photo-select">Add local images<input type="file" id="photo-files" multiple accept="image/png,image/webp,image/jpeg,.html"></label>
 <p id="photo-note">Previews use wardrobe photos and item icons from Serebii and PokeMiners on GitHub. The image hosts receive requests for visible items. Your uploaded picture stays on this device.</p><p role="status" id="photo-status"></p></section>
@@ -1390,7 +1417,22 @@ function engine(items,palette){
     }
     return best
   }
-  const styleScore=pieces=>rate(pieces)+(pieces.some(i=>i.category==='hats')?hatCost:0)
+  // Credit a dark base only with a matching colored detail. Use the
+  // combined area of shadow and highlight swatches, not the largest pixel cluster.
+  function trimCredit(top){
+    if(targets.ink<.3||top.type||top.mismatch>12)return 0
+    let dark=0,trim=0,off=0
+    for(const {rgb,weight} of top.colors){
+      const lab=rgbToLab(rgb),chroma=Math.hypot(lab[1],lab[2])
+      const d=Math.min(...targets.map(p=>shadeDistance(lab,p.lab)))
+      if(d>22)off+=weight
+      if(lab[0]<42&&chroma<18&&d<16)dark+=weight
+      if(chroma>22&&d<19)trim+=weight*shadeCredit(d)
+    }
+    if(off>.04||dark<.5||trim<.05)return 0
+    return Math.min(1,trim/.12)*Math.min(1,dark/.7)*Math.min(6,targets.ink*16)
+  }
+  const styleScore=pieces=>rate(pieces)+(pieces.some(i=>i.category==='hats')?hatCost:0)-trimCredit(pieces[0])
   const ranked=candidates.map(pieces=>({
     pieces,score:styleScore(pieces),shade:baseShade(pieces[0]),echo:accentEcho(pieces)
   }))
@@ -1793,4 +1835,4 @@ document.addEventListener('paste',e=>{const f=e.clipboardData?.files[0];if(f?.ty
 $('coverage').textContent='Early access · '+db.date+' · '+format(db.items.length)+' clothing variants and '+db.appearance.length+' hair and eye colors in matching from '+format(db.records)+' inventory records. Some names, prices, availability and equipment combinations are still being checked.'
 syncSave();match()
 
-</script></body></html>
+</script><div class="dock"><nav aria-label="Outfit tools"><a href="automatic.html" aria-current="page">Match</a><a href="./">Manual</a><a href="wardrobe-index.html">Wardrobe</a></nav></div></body></html>

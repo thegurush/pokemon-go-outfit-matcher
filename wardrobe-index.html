@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https://www.serebii.net/pokemongo/clothing/; connect-src 'self' https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Clothing/ https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Clothing/ https://images.wikidexcdn.net/mwuploads/wikidex/thumb/; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https://www.serebii.net/pokemongo/clothing/; connect-src 'self' https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Clothing/ https://api.github.com/repos/PokeMiners/pogo_assets/contents/Images/Clothing/ https://images.wikidexcdn.net/mwuploads/wikidex/thumb/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Wardrobe index · Pokémon GO Outfit Matcher</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#1c3535;font:1rem/1.48 system-ui,-apple-system,sans-serif}h1,h2,p{margin:0}
@@ -73,12 +73,39 @@ select{padding:.7em .3em}.strip{height:21px}summary .sub{font-size:.84rem}header
 .site-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:14px 0 0}
 .site-links a{font-size:.92rem;font-weight:660;min-height:42px;display:inline-flex;align-items:center;text-underline-offset:4px}
 .site-links a:focus-visible{outline:2px solid currentColor}header .site-links a{color:#bcf5dd}main .site-links a{color:#96f5d8}
-.modern-comparison{min-width:0}.modern-comparison .strip{display:flex;width:100%;max-width:19rem;min-height:14px;margin:3px 0 9px}.modern-comparison p{margin:5px 0 0;font-size:.9rem}.modern-comparison strong{display:block}</style></head>
-<body>
+.modern-comparison{min-width:0}.modern-comparison .strip{display:flex;width:100%;max-width:19rem;min-height:14px;margin:3px 0 9px}.modern-comparison p{margin:5px 0 0;font-size:.9rem}.modern-comparison strong{display:block}</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css">
+<!-- TTS V74 approved background end -->
+<!-- TTS V76 early background start -->
+<script id="tts-background-randomizer">
+(()=>{
+ // Replace only the base64 SVG in tts-background-style. Use a trusted 2:3 SVG,
+ // with viewBox="0 0 WIDTH HEIGHT", a fixed base rect, then self-closing paths
+ // with explicit six-digit hex fill/stroke. Shared colors stay coordinated.
+ try {
+  const source='--tts-bg-art:'+getComputedStyle(document.documentElement).getPropertyValue('--tts-bg-art').trim();
+  const encoded=source.match(/--tts-bg-art:url\("data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)"\)/)[1];
+  const svg=atob(encoded);
+  const view=svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+  if(!view||+view[1]<=0||+view[2]<=0||Math.abs(+view[1]/+view[2]-2/3)>0.000001)throw Error('Expected 2:3 SVG viewBox');
+  const paths=[...svg.matchAll(/<path\b[^>]*\/>/g)];
+  if(!paths.length||paths.length!==[...svg.matchAll(/<path\b/g)].length)throw Error('Expected self-closing paths');
+  const palette=[...new Set(paths.flatMap(m=>[...m[0].matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{6})"/g)].map(c=>c[1].toUpperCase())))];
+  if(!palette.length)throw Error('No artwork colors');
+  const shuffled=palette.slice(), entropy=new Uint32Array(palette.length+1);
+  if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(entropy);else throw Error('Secure entropy unavailable');
+  let n=0;const random=()=>entropy[n++]/4294967296;
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  const x=random()<.5,y=random()<.5;
+  const transformed=svg.replace(/<path\b[^>]*\/>/g,tag=>`<g transform="translate(${x?view[1]:0} ${y?view[2]:0}) scale(${x?-1:1} ${y?-1:1})">${tag.replace(/(fill|stroke)="(#[0-9A-Fa-f]{6})"/g,(m,attr,color)=>`${attr}="${shuffled[palette.indexOf(color.toUpperCase())]||color}"`)}</g>`);
+  document.documentElement.style.setProperty('--tts-bg-art',`url("data:image/svg+xml;base64,${btoa(transformed)}")`);
+ }catch(error){console.warn('Background variation unavailable; using original artwork',error);}
+})();
+</script></head>
+<body class="wardrobe-index">
 <header><div>
-<div class="kicker">POKÉMON GO &nbsp; / &nbsp; OUTFIT MATCHER</div>
+<a class="mark" href="automatic.html" aria-label="Outfit Matcher"><span>OUTFIT</span><b>MATCHER</b></a>
 <h1>Wardrobe index</h1>
-<p id="totals"></p><nav class="site-links" aria-label="Other tools"><a href="automatic.html">Automatic matcher</a><a href="./">Manual tool</a></nav></div></header>
+<p id="totals"></p></div></header>
 <main>
 <noscript>Open this file in a browser with JavaScript enabled or use the CSV in the archive.</noscript>
 <form id="filters">
@@ -752,4 +779,4 @@ by('more').onclick=more
 watchDeadlines(rows,render)
 render()
 
-</script></body></html>
+</script><div class="dock"><nav aria-label="Outfit tools"><a href="automatic.html">Match</a><a href="./">Manual</a><a href="wardrobe-index.html" aria-current="page">Wardrobe</a></nav></div></body></html>
