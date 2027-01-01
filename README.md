@@ -14,6 +14,7 @@ Choose an image of a Pokémon on a plain or transparent background. Tap the uplo
 ## How the looks differ
 
 Best match has the lowest combined color and headwear score among the finalists. The other looks favor different clothing families, alternate bottoms and shoes, and different base colors. The matcher also checks neutral tops with colored trim that repeats elsewhere in the outfit. It considers a dark base with bright trim when dark shades are prominent on the Pokémon. Hats need a stronger improvement than small accessories because they can hide the recommended hair color.
+The Wear checkboxes control suggested bags, hats and gloves for each look independently. Unchecking an item updates the suggested hair and eyes and excludes that item from future saves. Rechecking it restores the current swap. Changing the photo or filters creates fresh looks. The matcher compares accessory combinations and weighs the best available hair swatch against a hat.
 
 ## Hair and eye colors
 

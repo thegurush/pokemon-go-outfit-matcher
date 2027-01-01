@@ -228,3 +228,33 @@ for(const page of [auto,index,read('index')]){
   new Function(section(page,'<script id="tts-background-randomizer">','</script>').split('>').slice(1).join('>'))
 }
 console.log('Contrast, shared theme and navigation checks passed.')
+
+// Holding the Pokémon palette and clothing inventory fixed isolates the
+// effect of visible hair on hat selection.
+const example=engine(db.items,db.example)
+const withoutHair=engine(db.items,db.example,[])
+assert(withoutHair.options[0].some(i=>i.category==='hats'))
+assert(!example.options[0].some(i=>i.category==='hats'))
+const greenHair=appearanceFor(example,0,db.appearance)[0].colors[0].rgb
+assert(greenHair[1]>greenHair[0]&&greenHair[1]>greenHair[2])
+// Keep the full, swapped outfit separate from what gets worn and saved.
+const selection=new Function('looks',`
+  let look=0
+  ${section(auto,'let omitted=[]','function accessoryControls')}
+  omitted=looks.map(()=>new Set())
+  return {selected,omitted,choose:k=>look=k}
+`)
+const copies=example.options.map(p=>p.slice())
+const state=selection(copies)
+const bag=copies[0].find(i=>i.category==='bags')
+assert(bag)
+const replacement=example.alternatives(copies[0],bag)[0]
+copies[0][copies[0].indexOf(bag)]=replacement
+state.omitted[0].add('bags')
+assert(!state.selected().some(i=>i.category==='bags'))
+state.choose(1)
+assert.deepEqual(state.selected(),copies[1])
+state.choose(0)
+state.omitted[0].clear()
+assert(state.selected().includes(replacement))
+console.log('Visible hair and independent accessory selection passed.')

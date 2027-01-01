@@ -107,6 +107,9 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 .color-map span{border-radius:50%;aspect-ratio:1;box-shadow:0 0 0 1px #ffffff33}
 .color-map .chosen{outline:2px solid var(--mint);outline-offset:2px;box-shadow:0 0 0 2px #10252a}
 @media(max-width:365px){#swatches .tile{padding:9px}#swatches .color-map{gap:6px;margin:8px 1px}}
+#optional:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;color:var(--muted)}
+#optional label{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--cream)}
+#optional input{width:18px;height:18px;margin:0;cursor:pointer}
 </style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css">
 <!-- TTS V74 approved background end -->
 <!-- TTS V76 early background start -->
@@ -215,6 +218,7 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 <div class="row"><h2 id="heading">Your outfit</h2>
 <button id="save" class="soft"><svg class="icon"><use href="#bookmark"/></svg><span>Save outfit</span></button></div>
 <div id="looks"></div>
+<div id="optional" role="group" aria-label="Optional items to wear"></div>
 <div id="notice"></div>
 <section id="swatches" aria-label="Hair and eye color suggestions"></section>
 <div id="items" class="grid"></div>
@@ -1231,7 +1235,7 @@ function evaluateLook(items,targets){
   dominance+=Math.max(0,darkArea-ink-.035)*(ink<.11?88:42)
   return fit+missed+dominance
 }
-function engine(items,palette){
+function engine(items,palette,swatches=db.appearance){
   const targets=palette.map(p=>({...p,lab:rgbToLab(p.rgb)}))
   targets.ink=targets.reduce((v,p)=>v+p.weight*inkShare(p.lab),0)
   for(const p of targets){
@@ -1372,15 +1376,43 @@ function engine(items,palette){
   }
   // Headwear competes with visible hair. Keep a bag for a close strap match,
   // and require a clearer improvement for hats and gloves.
-  const hatCost=1.65
-  const polish=pieces=>{
-    let result=pieces
-    for(const [slot,threshold] of [['hats',hatCost],['gloves',.28],['bags',-.1]]){
-      if(result.length<2||!result.some(i=>i.category===slot))continue
-      const rest=result.filter(i=>i.category!==slot)
-      if(rate(rest)-rate(result)<threshold)result=rest
+  // Compare accessory combinations together. A visible hair swatch can
+  // carry a strong color, so a hat must improve on that alternative.
+  const hairFits=swatches.filter(i=>i.category==='hair_colors').map(i=>{
+    const lab=rgbToLab(i.colors[0].rgb)
+    return targets.map(p=>shadeCredit(shadeDistance(lab,p.lab)))
+  })
+  function hairValue(base){
+    if(!base.length||!hairFits.length)return 0
+    const area=base.reduce((n,i)=>n+areaWeight(i),0)
+    const gains=targets.map((p,k)=>{
+      const seen=base.reduce((n,i)=>n+areaWeight(i)*i.coverage[k],0)/area
+      const gap=Math.max(0,Math.min(.14,p.weight*.65)-seen)
+      return gap*28+Math.min(1,p.weight*3)*Math.min(1,Math.hypot(p.lab[1],p.lab[2])/36)
+    })
+    return Math.max(...hairFits.map(q=>q.reduce((v,f,k)=>Math.max(v,f*gains[k]),0)))
+  }
+  const optional=i=>['bags','hats','gloves'].includes(i.category)
+  function accessoryCost(pieces,pruning=false){
+    let cost=0
+    for(const i of pieces){
+      if(i.category==='hats')cost+=1.65+hairValue(pieces.filter(j=>j!==i))
+      if(pruning&&i.category==='gloves')cost+=.28
+      if(pruning&&i.category==='bags')cost-=.1
     }
-    return result
+    return cost
+  }
+  function polish(pieces){
+    const parts=pieces.filter(optional)
+    if(!parts.length)return pieces
+    let best=pieces,low=Infinity
+    for(let mask=0;mask<(1<<parts.length);mask++){
+      const look=pieces.filter(i=>!optional(i)||(mask&(1<<parts.indexOf(i))))
+      if(!look.length)continue
+      const score=rate(look)+accessoryCost(look,true)
+      if(score<low){low=score;best=look}
+    }
+    return best
   }
   const options=[]
   const candidates=finalists.map(polish)
@@ -1432,7 +1464,7 @@ function engine(items,palette){
     if(off>.04||dark<.5||trim<.05)return 0
     return Math.min(1,trim/.12)*Math.min(1,dark/.7)*Math.min(6,targets.ink*16)
   }
-  const styleScore=pieces=>rate(pieces)+(pieces.some(i=>i.category==='hats')?hatCost:0)-trimCredit(pieces[0])
+  const styleScore=pieces=>rate(pieces)+accessoryCost(pieces)-trimCredit(pieces[0])
   const ranked=candidates.map(pieces=>({
     pieces,score:styleScore(pieces),shade:baseShade(pieces[0]),echo:accentEcho(pieces)
   }))
@@ -1536,7 +1568,30 @@ let favorites=[]
 try{const old=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(old))favorites=old.filter(f=>Array.isArray(f?.ids)&&f.ids.length)}catch{}
 let palette=[],model=null,looks=[],look=0,ticket=0,rankTicket=0,picks=[]
 const filters=()=>({freeOnly:$('free').checked,obtainableOnly:$('obtain').checked})
-const selected=()=>looks[look]||[]
+let omitted=[]
+const selected=()=>(looks[look]||[]).filter(i=>!omitted[look]?.has(i.category))
+function accessoryControls(){
+  const bar=$('optional')
+  const slots=looks[look].filter(i=>['bags','hats','gloves'].includes(i.category))
+  bar.replaceChildren()
+  if(!slots.length||slots.length===looks[look].length)return
+  bar.append(el('span','Wear'))
+  for(const item of slots){
+    const k=item.category
+    const label=el('label')
+    const input=el('input')
+    input.type='checkbox'
+    input.checked=!omitted[look].has(k)
+    input.onchange=()=>{
+      if(input.checked)omitted[look].delete(k)
+      else omitted[look].add(k)
+      render()
+      bar.querySelectorAll('input')[slots.indexOf(item)]?.focus({preventScroll:true})
+    }
+    label.append(input,document.createTextNode(slotLabel(item)))
+    bar.append(label)
+  }
+}
 function strip(colors){
   const bar=el('div','','strip'),descriptions=[]
   for(const c of colors){
@@ -1621,7 +1676,7 @@ function swap(current){
     for(const alt of options.slice(start,start+7)){
       const tileEl=tile(alt,'option')
       tileEl.lastChild.append(button(alt.id===original.id?'Restore original':'Use this item',()=>{
-        looks[look]=selected().map(i=>i.category===current.category?alt:i)
+        looks[look]=looks[look].map(i=>i.category===current.category?alt:i)
         $('sheet').close();render()
       }))
       box.append(tileEl)
@@ -1700,6 +1755,7 @@ function render(){
   $('results').hidden=!selected().length
   if(!selected().length)return
   const pieces=selected()
+  accessoryControls()
   const allowed=k=>!pieces.some(i=>skips(i,k))
   const missing=coreSlots.filter(k=>!model.groups[k]?.length&&allowed(k))
   $('heading').textContent=missing.some(k=>['tops','bottoms','footwear'].includes(k))?'Partial outfit':'Your outfit'
@@ -1709,7 +1765,7 @@ function render(){
     b.setAttribute('aria-pressed',k===look?'true':'false');return b
   }))
   $('items').replaceChildren(...selected().map(i=>tile(i)))
-  const skipped=['bags','hats','gloves'].filter(k=>model.groups[k]?.length&&allowed(k)&&!pieces.some(i=>i.category===k))
+  const skipped=['bags','hats','gloves'].filter(k=>model.groups[k]?.length&&allowed(k)&&!looks[look].some(i=>i.category===k))
   if(skipped.length)$('notice').textContent+=' Optional items left off — '+skipped.map(k=>labels[k].toLowerCase()).join(', ')+'.'
   const extras=extraSlots.filter(k=>model.groups[k]?.length&&model.groups[k][0].mismatch<=28&&allowed(k))
   $('more').hidden=!extras.length
@@ -1729,6 +1785,7 @@ function match(){
     try{
       model=engine(pool,palette)
       look=0;looks=model.options.map(p=>p.slice())
+      omitted=looks.map(()=>new Set())
       $('message').textContent=looks.length?'':'No outfits qualify with these filters. Try turning one off.'
       render()
     }catch(e){$('message').textContent='This match could not be completed. Choose another image to try again.';console.error(e)}
