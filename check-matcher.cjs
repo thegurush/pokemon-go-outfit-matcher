@@ -185,3 +185,30 @@ for(const option of groudon.options){
   }
 }
 console.log('Pairing rules, color coverage, reference shoes, bag and swaps passed.')
+
+// Style checks use synthetic palettes. Optional accessories should earn
+// their place and a second top alone should not define all three looks.
+const stylePalettes=[
+  [[55,145,95,60],[98,192,124,14],[32,37,38,10],[218,116,108,9],[227,191,82,7]],
+  [[76,48,111,45],[164,110,193,24],[248,215,72,25],[253,246,177,6]],
+  [[229,235,240,55],[185,197,209,28],[41,61,138,10],[152,196,147,7]],
+  [[246,150,212,30],[255,202,239,16],[244,243,249,21],[131,130,155,25],[88,72,106,8]]
+]
+let bare=0,distinct=0
+for(const swatches of stylePalettes){
+  const m=engine(db.items,swatches.map(([r,g,b,w])=>({rgb:[r,g,b],weight:w/100})))
+  const looks=m.options
+  assert.equal(looks.length,3)
+  assert.equal(new Set(looks.map(p=>p[0].family)).size,3)
+  assert(looks.every(p=>m.styleScore(p)>=m.styleScore(looks[0])))
+  const lowers=looks.map(p=>p.filter(i=>['bottoms','footwear'].includes(i.category)).map(i=>i.family).join('|'))
+  if(new Set(lowers).size===3)distinct++
+  if(!looks[0].some(i=>i.category==='hats'))bare++
+  for(const parts of looks)for(const item of parts){
+    assert(!parts.some(i=>i!==item&&skips(i,item.category)))
+    if(item.category==='hats')assert(m.rate(parts.filter(i=>i!==item))-m.rate(parts)>0)
+  }
+}
+assert(bare>=3&&distinct>=3)
+assert.equal(appearanceFor(groudon,0,db.appearance).length,2)
+console.log('Alternative outfits and optional headwear checks passed.')

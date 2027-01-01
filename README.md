@@ -11,9 +11,13 @@ Choose an image of a Pokémon on a plain or transparent background. Tap the uplo
 - Neither filter changes color scores. Ownership is never assumed.
 - Your Pokémon image stays on your device. The page requests pictures for visible and nearby items from the existing site assets, Serebii and PokeMiners on GitHub. The wardrobe index also uses WikiDex for six hairstyles. Those hosts can see requests for specific catalog files. The app does not send them your upload, filename, search text or palette.
 
+## How the looks differ
+
+Best match has the lowest combined color and headwear score among the finalists. The other looks favor different clothing families, alternate bottoms and shoes, and different base colors. The matcher also checks neutral tops with colored trim that repeats elsewhere in the outfit. It considers a dark base with bright trim when dark shades are prominent on the Pokémon. Hats need a stronger improvement than small accessories because they can hide the recommended hair color.
+
 ## Hair and eye colors
 
-Below the look buttons, each outfit shows a hair color and an eye color. Open **Show position** to see the highlighted dot in the two sections of each Appearance grid. Free and Obtainable apply to clothing only. Color availability is unverified. Saved outfits retain the suggested colors. The matcher compares all 640 hair and eye pairs against the current clothing. It estimates how much of each shade the clothing covers. A tiny matching logo contributes less than a full garment. Larger gaps favor hair, while small accents can guide the eyes. Swapping or restoring a garment refreshes this calculation for the current look.
+Below the look buttons, each outfit shows a hair color and an eye color. Open **Show position** to see the highlighted dot in the two sections of each Appearance grid. Free and Obtainable apply to clothing only. Color availability is unverified. Saved outfits retain the suggested colors. The matcher compares all 640 hair and eye pairs against the current clothing. It estimates how much of each shade the clothing covers. A tiny matching logo contributes less than a full garment. Larger gaps favor hair, while small accents can guide the eyes. Hair can also repeat a prominent shade when the outfit already covers the key colors. Swapping or restoring a garment refreshes this calculation for the current look.
 
 The matcher skips bags with full onesies and conservatively omits them from combined garments except the separate Crown Tundra pieces and the documented Clemont outfit. This is a styling rule, not a claim about every combination the game allows.
 

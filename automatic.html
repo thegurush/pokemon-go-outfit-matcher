@@ -1279,11 +1279,46 @@ function engine(items,palette){
       if(score+.35<look.score||part.mismatch>33){look.pieces=fewer;look.score=score}
     }
   }
-  const options=[]
+  const finalists=[]
   for(const l of looks.sort((a,b)=>a.score-b.score)){
-    if(!l.pieces.length || options.some(o=>o[0].family===l.pieces[0].family))continue
-    options.push(l.pieces)
-    if(options.length===3)break
+    if(!l.pieces.length || finalists.some(o=>o[0].family===l.pieces[0].family))continue
+    finalists.push(l.pieces)
+    if(finalists.length===9)break
+  }
+  // The best plain base with on-palette trim can disappear early when
+  // a more colorful top wins the first rounds. Give it a separate search.
+  const accentTops=new Set(), trimOptions=[]
+  for(const item of groups.tops||[]){
+    if(item.mismatch>20)break
+    if(item.type)continue
+    let base=0,accent=0,deep=0,clash=0
+    for(const {rgb,weight} of item.colors){
+      const lab=rgbToLab(rgb)
+      const distance=Math.min(...targets.map(p=>shadeDistance(lab,p.lab)))
+      const chroma=Math.hypot(lab[1],lab[2])
+      if(chroma<18&&distance<20){
+        base+=weight
+        if(lab[0]<40)deep+=weight
+      }
+      if(chroma>=18&&distance>21)clash+=weight
+      if(chroma>=20&&distance<19)accent+=weight*shadeCredit(distance)
+    }
+    if(clash<.04&&base>=.48&&accent>=.06&&accent<=.45)
+      trimOptions.push({item,deep,priority:item.mismatch-30*Math.min(.24,accent)})
+  }
+  trimOptions.sort((a,b)=>a.priority-b.priority)
+  // A dark base with bright trim is useful only when the subject itself
+  // contains substantial dark material. Never make it a fallback.
+  const darkBase=targets.ink>=.3&&trimOptions.find(t=>t.deep>=.5)
+  if(darkBase)trimOptions.unshift(darkBase)
+  for(const {item} of trimOptions){
+    if(accentTops.has(item.family))continue
+    accentTops.add(item.family)
+    if(!finalists.some(o=>o[0].family===item.family)){
+      const trial=expand([{pieces:[item],score:rate([item])}],coreSlots.slice(1))
+      if(trial.length)finalists.push(trial[0].pieces)
+    }
+    if(accentTops.size===4)break
   }
   function alternatives(pieces,current){
     const other=pieces.filter(i=>i.category!==current.category)
@@ -1292,7 +1327,7 @@ function engine(items,palette){
   }
   // Revisit every compatible accessory after the larger surfaces are fixed.
   // This lets a good small detail survive an early shortlist cut.
-  for(const pieces of options){
+  for(const pieces of finalists){
     for(const slot of ['bags','hats','gloves']){
       if(!groups[slot]||pieces.some(i=>skips(i,slot)))continue
       const rest=pieces.filter(x=>x.category!==slot)
@@ -1308,8 +1343,76 @@ function engine(items,palette){
     }
     pieces.sort((a,b)=>coreSlots.indexOf(a.category)-coreSlots.indexOf(b.category))
   }
-  options.sort((a,b)=>rate(a)-rate(b))
-  return {groups,targets,options,alternatives,rate}
+  // Headwear competes with visible hair. Keep a bag for a close strap match,
+  // and require a clearer improvement for hats and gloves.
+  const hatCost=1.65
+  const polish=pieces=>{
+    let result=pieces
+    for(const [slot,threshold] of [['hats',hatCost],['gloves',.28],['bags',-.1]]){
+      if(result.length<2||!result.some(i=>i.category===slot))continue
+      const rest=result.filter(i=>i.category!==slot)
+      if(rate(rest)-rate(result)<threshold)result=rest
+    }
+    return result
+  }
+  const options=[]
+  const candidates=finalists.map(polish)
+  // Try a second bottom or shoe with each top. A new cut of the same
+  // item doesn't count as a different garment family.
+  for(const look of candidates.slice()){
+    for(const slot of ['bottoms','footwear']){
+      const original=look.find(i=>i.category===slot)
+      if(!original)continue
+      const rest=look.filter(i=>i!==original)
+      let limit=rate(look)+2, alt
+      for(const i of groups[slot]){
+        if(i.family===original.family||!sameSlots(i,original))continue
+        const score=rate([...rest,i])
+        if(score<limit){limit=score;alt=i}
+      }
+      if(alt)candidates.push(polish(look.map(i=>i===original?alt:i)))
+    }
+  }
+  // Prefer a visibly different base color when final scores are close.
+  function baseShade(top){
+    const rgb=top.colors.reduce((a,b)=>a.weight>=b.weight?a:b).rgb
+    return rgbToLab(rgb)
+  }
+  // Give repeated accents credit only if the clothing actually shows them.
+  function accentEcho(pieces){
+    const top=pieces[0]
+    if(!accentTops.has(top.family))return 0
+    let best=0
+    for(const [k,p] of targets.entries()){
+      if(Math.hypot(p.lab[1],p.lab[2])<20||top.coverage[k]<.04)continue
+      const repeated=pieces.slice(1).some(i=>p.family.some(j=>i.coverage[j]>=.06))
+      if(repeated)best=Math.max(best,Math.min(1,top.coverage[k]/.12))
+    }
+    return best
+  }
+  const styleScore=pieces=>rate(pieces)+(pieces.some(i=>i.category==='hats')?hatCost:0)
+  const ranked=candidates.map(pieces=>({
+    pieces,score:styleScore(pieces),shade:baseShade(pieces[0]),echo:accentEcho(pieces)
+  }))
+  while(options.length<3){
+    let best,low=Infinity
+    for(const {pieces,score,shade,echo} of ranked){
+      if(options.some(o=>o[0].family===pieces[0].family))continue
+      let penalty=0
+      for(const other of options){
+        const shared=pieces.filter(i=>other.some(j=>j.family===i.family))
+        const core=shared.filter(i=>['bottoms','footwear'].includes(i.category)).length
+        const similar=Math.max(0,1-shadeDistance(baseShade(other[0]),shade)/22)
+        penalty=Math.max(penalty,(core===2?3:core*.65)+.18*shared.length+similar*3)
+      }
+      if(options.length&&accentTops.has(pieces[0].family)&&!options.some(o=>accentTops.has(o[0].family)))penalty-=1+2*echo
+      if(options.length&&darkBase&&pieces[0]===darkBase.item&&!options.some(o=>o[0].dark>.3))penalty-=2
+      if(score+penalty<low){best=pieces;low=score+penalty}
+    }
+    if(!best)break
+    options.push(best)
+  }
+  return {groups,targets,options,alternatives,rate,styleScore}
 }
 // Estimate how much of each target shade the selected clothes actually show.
 // A thin stripe is useful but cannot stand in for a whole color family.
@@ -1338,7 +1441,11 @@ function appearanceFor(model,index,swatches,pieces=model.options[index]){
       const fit=nearest
       const quality=distances.map(shadeCredit)
       const echo=Math.max(...targets.map((p,k)=>quality[k]*Math.min(1,Math.hypot(p.lab[1],p.lab[2])/40)))
-      const cost=fit*(eyes ? .24 : .42)+Math.max(0,fit-22)*.4-echo*1.7
+      // Hair can repeat a strong hue even when the clothes already cover it.
+      // Avoid choosing neutral hair just because a small white detail is exact.
+      const repeat=eyes?0:Math.max(...targets.map((p,k)=>quality[k]*Math.sqrt(p.familyWeight)*
+        (3+6*Math.min(1,Math.hypot(p.lab[1],p.lab[2])/36))))
+      const cost=fit*(eyes ? .24 : .27)+Math.max(0,fit-22)*.4-echo*1.7-repeat
       return {i,lab,quality,cost}
     })
     return list.length?list:[{quality:targets.map(()=>0),cost:0}]
@@ -1561,7 +1668,7 @@ function render(){
   }))
   $('items').replaceChildren(...selected().map(i=>tile(i)))
   const skipped=['bags','hats','gloves'].filter(k=>model.groups[k]?.length&&allowed(k)&&!pieces.some(i=>i.category===k))
-  if(skipped.length)$('notice').textContent+=' Left off for a closer color match — '+skipped.map(k=>labels[k].toLowerCase()).join(', ')+'.'
+  if(skipped.length)$('notice').textContent+=' Optional items left off — '+skipped.map(k=>labels[k].toLowerCase()).join(', ')+'.'
   const extras=extraSlots.filter(k=>model.groups[k]?.length&&model.groups[k][0].mismatch<=28&&allowed(k))
   $('more').hidden=!extras.length
   $('extras').replaceChildren(...extras.map(k=>tile(model.groups[k].filter(i=>i.mismatch<=28).slice(0,12).sort((a,b)=>model.rate([...selected(),a])-model.rate([...selected(),b]))[0],'extra')))
