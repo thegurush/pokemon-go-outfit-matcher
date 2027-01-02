@@ -110,7 +110,7 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 #optional:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;color:var(--muted)}
 #optional label{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--cream)}
 #optional input{width:18px;height:18px;margin:0;cursor:pointer}
-</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css">
+</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css?v=outfit-view">
 <!-- TTS V74 approved background end -->
 <!-- TTS V76 early background start -->
 <script id="tts-background-randomizer">
@@ -221,7 +221,10 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 <div id="optional" role="group" aria-label="Optional items to wear"></div>
 <div id="notice"></div>
 <section id="swatches" aria-label="Hair and eye color suggestions"></section>
-<div id="items" class="grid"></div>
+<div class="outfit-layout">
+<div class="outfit-view" id="outfitView"></div>
+<div id="items" aria-label="Outfit details"></div>
+</div>
 <details id="more"><summary>More matching accessories</summary><div class="grid" id="extras"></div></details>
 </section>
 <div id="foot"><span><svg class="icon"><use href="#lock"/></svg>Your image stays on this device</span><details><summary>Catalog &amp; sources</summary>
@@ -714,6 +717,58 @@ function registerWardrobePhotos({byChoice,photos,read,notice,info}){
 
 // Lazy previews for the public edition. Only the reviewed catalog can supply an
 // address. No user image, filename, selection, search term or palette is sent.
+// Only local wardrobe crops and verified blob previews are readable.
+// Leave remote display-only images and the enlarged originals untouched.
+function fitGarment(img){
+  if(!img.isConnected||!/^(data:image\/png|blob:)/.test(img.src))return
+  const w=img.naturalWidth,h=img.naturalHeight
+  if(!w||!h||w*h>4194304)return
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  const ctx=c.getContext('2d',{willReadFrequently:true})
+  if(!ctx)return
+  ctx.drawImage(img,0,0)
+  const pixels=ctx.getImageData(0,0,w,h)
+  const bounds=garmentBounds(pixels,img.src.startsWith('data:'))
+  if(!bounds)return
+  const [x,y,width,height]=bounds
+  c.width=width;c.height=height
+  ctx.putImageData(pixels,-x,-y)
+  c.setAttribute('aria-hidden','true')
+  img.after(c)
+  img.hidden=true
+}
+function garmentBounds({data,width:w,height:h},wardrobe){
+  // Clear only border-connected wardrobe paper. Preserve interior whites.
+  if(wardrobe){
+    const queue=new Int32Array(w*h)
+    let end=0
+    function add(i){
+      const k=i*4
+      if(data[k+3]&&data[k]>=246&&data[k+1]>=246&&data[k+2]>=246){
+        data[k+3]=0;queue[end++]=i
+      }
+    }
+    for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
+    for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+    for(let j=0;j<end;j++){
+      const i=queue[j]
+      if(i%w)add(i-1)
+      if(i%w<w-1)add(i+1)
+      if(i>=w)add(i-w)
+      if(i<w*(h-1))add(i+w)
+    }
+  }
+  let left=w,top=h,right=-1,bottom=-1,count=0
+  for(let i=0;i<w*h;i++){
+    if(data[4*i+3]<32)continue
+    const x=i%w,y=Math.floor(i/w)
+    left=Math.min(left,x);right=Math.max(right,x)
+    top=Math.min(top,y);bottom=Math.max(bottom,y);count++
+  }
+  if(count<w*h*.025)return null
+  return [left,top,right-left+1,bottom-top+1]
+}
 function registerCatalogPhotos({photos,byChoice,read}){
   const config=read('catalog-photos')
   const gallery='https://www.serebii.net/pokemongo/clothing/'
@@ -956,6 +1011,7 @@ function setupPhotos(){
         if(pic.load){pic.url=null;failed(box,pic)}
         else{photos.delete(id);notice();refresh()}
       }
+      if(mode==='worn')img.onload=()=>fitGarment(img)
       img.referrerPolicy="origin"
       img.src=pic.url
       btn.append(img)
@@ -1640,6 +1696,27 @@ const wardrobeCells=new Map()
 for(const [position,cell] of Object.entries(JSON.parse($('wardrobe-positions').textContent).locations)){
   for(const id of cell.choices)wardrobeCells.set(id,position)
 }
+function headToToe(pieces){
+  const order=['hats','tops','bags','gloves','bottoms','footwear']
+  return pieces.slice().sort((a,b)=>order.indexOf(a.category)-order.indexOf(b.category))
+}
+function outfitView(pieces){
+  const stage=el('div','','outfit-stage')
+  stage.setAttribute('role','group')
+  stage.setAttribute('aria-label','Outfit from head to toe. Select an item to enlarge it.')
+  for(const i of headToToe(pieces)){
+    const slot=el('div','','worn worn-'+i.category)
+    if(i.type)slot.classList.add('worn-suit')
+    if(i.covers?.includes('footwear'))slot.classList.add('worn-with-shoes')
+    slot.title=fullName(i)
+    photos.attach(slot,i.id,fullName(i),'worn')
+    const fallback=el('span',i.name,'worn-name')
+    fallback.append(strip(i.colors))
+    slot.append(fallback)
+    stage.append(slot)
+  }
+  return stage
+}
 function tile(i,kind='main'){
   const card=el('article','','tile')
   const box=el('div','','growbox')
@@ -1647,8 +1724,10 @@ function tile(i,kind='main'){
   if(variant(i))box.append(el('div',variant(i),'variant'))
   const cell=wardrobeCells.get(i.id)
   if(cell)box.append(el('div','Page '+cell.slice(0,-2)+' · Row '+cell.at(-2)+' · Column '+cell.at(-1),'variant'))
-  if(i.preview)attachPreview(box,i.id,fullName(i),i.preview)
-  else photos.attach(box,i.id,fullName(i))
+  if(kind!=='main'){
+    if(i.preview)attachPreview(box,i.id,fullName(i),i.preview)
+    else photos.attach(box,i.id,fullName(i))
+  }
   const meta=el('div','','costs')
   meta.append(el('span',cost(i)),el('span',statusOf(i)))
   card.append(box,strip(i.colors),meta)
@@ -1713,10 +1792,18 @@ function openSaved(){
     const group=el('details')
     const pieces=f.ids.map(id=>byId.get(id))
     group.append(el('summary',(pieces[0]?.name||'Outfit')+' · '+f.saved),strip(f.palette))
+    const known=pieces.filter(Boolean)
+    if(known.length){
+      const view=el('div','','outfit-view')
+      group.append(view)
+      group.addEventListener('toggle',()=>{
+        if(group.open&&!view.childElementCount)view.append(outfitView(known))
+      })
+    }
     pieces.forEach((i,k)=>{
       const entry=el('p',i?(i.type?'Full outfit':labels[i.category])+' · '+fullName(i):f.ids[k]+' (outside current preview)')
       group.append(entry)
-      if(i)photos.attach(entry,i.id,fullName(i),'list')
+
     })
     for(const pick of f.appearance||[])group.append(el('p',appearanceLabel(pick)+' · '+locationLabel(pick)),strip(pick.colors))
     const remove=button('Remove',()=>{remove.textContent='Confirm removal';remove.onclick=()=>{if(persist(favorites.filter(x=>x!==f)))openSaved()}})
@@ -1764,7 +1851,8 @@ function render(){
     const b=button(k===0?'Best match':'Look '+(k+1),()=>{look=k;render()},'')
     b.setAttribute('aria-pressed',k===look?'true':'false');return b
   }))
-  $('items').replaceChildren(...selected().map(i=>tile(i)))
+  $('outfitView').replaceChildren(outfitView(pieces))
+  $('items').replaceChildren(...headToToe(pieces).map(i=>tile(i)))
   const skipped=['bags','hats','gloves'].filter(k=>model.groups[k]?.length&&allowed(k)&&!looks[look].some(i=>i.category===k))
   if(skipped.length)$('notice').textContent+=' Optional items left off — '+skipped.map(k=>labels[k].toLowerCase()).join(', ')+'.'
   const extras=extraSlots.filter(k=>model.groups[k]?.length&&model.groups[k][0].mismatch<=28&&allowed(k))

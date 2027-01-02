@@ -223,7 +223,7 @@ assert(contrast.options.every(p=>contrast.styleScore(p)>=contrast.styleScore(win
 const light=engine(db.items,[{rgb:[248,244,228],weight:.87},{rgb:[242,208,85],weight:.13}])
 assert(light.options.every(p=>light.styleScore(p)>=light.rate(p)),'No dark trim bonus on a light subject')
 for(const page of [auto,index,read('index')]){
-  assert(page.includes('href="matcher.css"'))
+  assert(page.includes('href="matcher.css"')||page.includes('href="matcher.css?v=outfit-view"'))
   assert.equal((page.match(/aria-current="page"/g)||[]).length,1)
   new Function(section(page,'<script id="tts-background-randomizer">','</script>').split('>').slice(1).join('>'))
 }
@@ -258,3 +258,24 @@ state.choose(0)
 state.omitted[0].clear()
 assert(state.selected().includes(replacement))
 console.log('Visible hair and independent accessory selection passed.')
+
+const {headToToe,outfitView,garmentBounds}=new Function('el','photos','fullName','strip',
+  section(auto,'function garmentBounds','function registerCatalogPhotos')+
+  section(auto,'function headToToe','function tile(')+
+  'return {headToToe,outfitView,garmentBounds}')(
+  (tag,txt,classes)=>({classes,children:[],classList:{add(){}},setAttribute(){},append(child){this.children.push(child)}}),
+  {attach(slot,id,label,mode){assert.equal(mode,'worn');slot.id=id}},i=>i.id,()=>null)
+const sample=['tops','bottoms','footwear','bags','hats','gloves'].map(category=>({category,id:category}))
+assert.deepEqual(outfitView(sample).children.map(slot=>slot.id),['hats','tops','bags','gloves','bottoms','footwear'])
+assert.equal(sample[0].category,'tops')
+for(const m of [groudon,contrast,example])for(const pieces of m.options){
+  assert.deepEqual(outfitView(pieces).children.map(slot=>slot.id),headToToe(pieces).map(i=>i.id))
+}
+assert.equal(outfitView([db.items.find(i=>i.type==='full_onesie')]).children.length,1)
+const paper=new Uint8ClampedArray(100).fill(255)
+for(const p of [6,7,8,11,13,16,17,18])paper[4*p]=0
+assert.deepEqual(garmentBounds({width:5,height:5,data:paper},true),[1,1,3,3])
+assert.equal(paper[51],255)
+assert.equal(paper[3],0)
+assert.equal(garmentBounds({width:5,height:5,data:new Uint8ClampedArray(100)},false),null)
+console.log('Head-to-toe order, single-piece outfits and preview bounds passed.')
