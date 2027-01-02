@@ -110,7 +110,7 @@ dialog{color:inherit;border:1px solid #4a6769;border-radius:21px;background:#112
 #optional:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;color:var(--muted)}
 #optional label{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--cream)}
 #optional input{width:18px;height:18px;margin:0;cursor:pointer}
-</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css?v=outfit-view">
+</style><meta name="theme-color" content="#26352f"><link rel="stylesheet" href="matcher.css?v=outfit-fit2">
 <!-- TTS V74 approved background end -->
 <!-- TTS V76 early background start -->
 <script id="tts-background-randomizer">
@@ -1707,6 +1707,7 @@ function outfitView(pieces){
   for(const i of headToToe(pieces)){
     const slot=el('div','','worn worn-'+i.category)
     if(i.type)slot.classList.add('worn-suit')
+    if(i.category==='bottoms'&&/\b(?:skirts?|shorts|skorts?)\b/i.test(i.name)&&!/\blong\b/i.test(i.name))slot.classList.add('worn-short')
     if(i.covers?.includes('footwear'))slot.classList.add('worn-with-shoes')
     slot.title=fullName(i)
     photos.attach(slot,i.id,fullName(i),'worn')

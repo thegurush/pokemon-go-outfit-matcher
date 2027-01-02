@@ -144,3 +144,19 @@ header{background-position:center var(--tts-bg-y)}
  .outfit-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .outfit-layout .outfit-view{position:sticky;top:10px;max-width:min(490px,calc(69vh - 65px))}
 }
+/* Shop artwork includes padding. Keep the uncropped enlarged image unchanged. */
+.worn-tops{z-index:1}
+.worn-bottoms{width:96%}
+.worn-bottoms.worn-short:not(.worn-with-shoes){height:33cqi;width:73%}
+.worn .photo-slot button.photo-expand{overflow:visible}
+.worn .photo-expand img{pointer-events:none}
+.worn-tops:not(.worn-suit) .photo-expand img{transform:translateY(4cqi) scale(1.09)}
+.worn-bottoms:not(.worn-with-shoes) .photo-expand img{transform:translateY(-4.6cqi) scale(1.08)}
+.worn-bottoms.worn-short:not(.worn-with-shoes) .photo-expand img{transform:translateY(-9cqi) scale(1.35)}
+.worn-bottoms.worn-short:not(.worn-with-shoes) canvas{object-position:top;height:70%}
+.worn-bags .photo-expand img{transform:translateX(3cqi) scale(1.22)}
+.worn-gloves .photo-expand img{transform:translateX(-3cqi)}
+.worn-footwear .photo-expand img{transform:translateY(-3cqi) scale(1.18)}
+.worn-gloves canvas{transform:translateX(-2cqi) scale(.76)}
+.worn-tops canvas{object-position:bottom}
+.worn-bottoms canvas{object-position:top}

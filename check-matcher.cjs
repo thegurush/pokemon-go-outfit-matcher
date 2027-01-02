@@ -223,7 +223,7 @@ assert(contrast.options.every(p=>contrast.styleScore(p)>=contrast.styleScore(win
 const light=engine(db.items,[{rgb:[248,244,228],weight:.87},{rgb:[242,208,85],weight:.13}])
 assert(light.options.every(p=>light.styleScore(p)>=light.rate(p)),'No dark trim bonus on a light subject')
 for(const page of [auto,index,read('index')]){
-  assert(page.includes('href="matcher.css"')||page.includes('href="matcher.css?v=outfit-view"'))
+  assert(page.includes('href="matcher.css"')||page.includes('href="matcher.css?v=outfit-fit2"'))
   assert.equal((page.match(/aria-current="page"/g)||[]).length,1)
   new Function(section(page,'<script id="tts-background-randomizer">','</script>').split('>').slice(1).join('>'))
 }
@@ -263,7 +263,7 @@ const {headToToe,outfitView,garmentBounds}=new Function('el','photos','fullName'
   section(auto,'function garmentBounds','function registerCatalogPhotos')+
   section(auto,'function headToToe','function tile(')+
   'return {headToToe,outfitView,garmentBounds}')(
-  (tag,txt,classes)=>({classes,children:[],classList:{add(){}},setAttribute(){},append(child){this.children.push(child)}}),
+  (tag,txt,classes)=>({classes,children:[],classList:new Set(),setAttribute(){},append(child){this.children.push(child)}}),
   {attach(slot,id,label,mode){assert.equal(mode,'worn');slot.id=id}},i=>i.id,()=>null)
 const sample=['tops','bottoms','footwear','bags','hats','gloves'].map(category=>({category,id:category}))
 assert.deepEqual(outfitView(sample).children.map(slot=>slot.id),['hats','tops','bags','gloves','bottoms','footwear'])
@@ -279,3 +279,6 @@ assert.equal(paper[51],255)
 assert.equal(paper[3],0)
 assert.equal(garmentBounds({width:5,height:5,data:new Uint8ClampedArray(100)},false),null)
 console.log('Head-to-toe order, single-piece outfits and preview bounds passed.')
+
+assert(outfitView([{category:'bottoms',name:'Wave Skirt'}]).children[0].classList.has('worn-short'))
+assert(!outfitView([{category:'bottoms',name:'Skinny Jeans'}]).children[0].classList.has('worn-short'))
